@@ -1,25 +1,113 @@
 # PitchLens
 
-开源扒谱辅助工具：在同一桌面工作台完成多轨 MIDI 编辑、音频对齐与音高分析。
+[![CI](https://github.com/CMR0649/plens/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/CMR0649/plens/actions/workflows/ci.yml)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/CMR0649/plens?include_prereleases)](https://github.com/CMR0649/plens/releases)
+
+PitchLens 是开源扒谱辅助工具：在同一个桌面工作台里完成多轨 MIDI 编辑、音频对齐、可对齐钢琴卷帘的频谱叠加，以及工程与 MIDI 导入导出。
+
+![PitchLens：钢琴卷帘与频谱叠加](docs/assets/pitchlens-spectrum.png)
+
+*真实运行截图：本地 10 秒音频的 CQT 频谱叠加在钢琴卷帘下方；音高、时间与小节线共用同一 tempoMap。*
+
+## 特性
+
+- **多轨 MIDI 编辑**：piano roll 选择/铅笔/剪刀工具、独立卷帘 GRID、拖动/复制/裁剪、撤销重做、Ghost notes、音名标注。
+- **多轨音频**：WAV / MP3 / FLAC / OGG 导入，播放、混音、音量/声像、循环、节拍器、每轨与 MAIN 电平表。
+- **频谱叠加**：Rust cqt-rs 计算 CQT，固定青色热力图，与卷帘的时间/音高共用 `tempoMap`；支持透明度设置。
+- **工程文件**：`.plpf` 默认工程格式（zip + `project.json`），可选嵌入音频；支持外部音频引用。
+- **MIDI**：SMF format 0/1 导入、轨道映射预览、严格 track+channel 配对、导入/导出与异常校验；导出 format 1 + tempo map。
+- **编辑体验**：tempoMap、拍号、轨道颜色、轨道属性抽屉、底部状态/进度、1280×800 起的最小窗口。
+- **深色界面**：VOCALOID6 风格双灰系、纯黑读数、亮底深钮、无阴影/无渐变。
+
+## 技术栈
+
+| 层 | 技术 |
+| --- | --- |
+| 桌面 | Tauri 2.12.7 |
+| 前端 | React 19.3.1、TypeScript 7.0.2、Vite 8.4.0、Zustand 5.1.0、zundo 2.3.0 |
+| 绘制 | Canvas 2D 自绘 piano roll / CQT 热力图 |
+| Rust | symphonia 0.6.1、cqt-rs 0.2.1、rustfft（经 cqt-rs）、midly 0.5.3、zip 9.9.0 |
 
 ## 开发环境
 
-- Node.js `^20.19.0 || >=22.12.0`
-- pnpm `12.23.0`
-- Rust `1.95.0`（Tauri 2 要求 `>=1.90`）
-- Tauri 2 对应的系统依赖（Linux 需 WebKitGTK 4.1、GTK 3、libsoup 3、librsvg）
-  - 安装说明：<https://tauri.app/start/prerequisites/>
+本仓库在 Linux 上实测使用：
 
-## 启动
+- Node.js **26.13.1**（`package.json` 支持 `^20.19.0 || >=22.12.0`）
+- pnpm **12.23.0**
+- Rust **1.95.0**（edition 2024；Tauri 2 需要较新的稳定版 Rust）
+- Linux（Arch）实测系统依赖：`webkit2gtk-4.1`、`gtk3`、`libsoup3`、`librsvg`、`base-devel`
+
+Linux 安装示例（Arch）：
 
 ```bash
-git clone -b dev https://github.com/CMR0649/plens.git
+sudo pacman -S --needed base-devel webkit2gtk-4.1 gtk3 libsoup3 librsvg
+```
+
+其他平台请先安装 Tauri 2 的系统依赖：<https://tauri.app/start/prerequisites/>。
+
+## 构建与运行
+
+### 开发模式
+
+```bash
+git clone --branch v0.1.0 https://github.com/CMR0649/plens.git
 cd plens
-pnpm install
+pnpm install --frozen-lockfile
 pnpm tauri dev
 ```
 
-首次启动需要编译 Rust 依赖，耗时数分钟。窗口正常出现即表示开发模式启动成功。
+窗口出现即表示开发模式启动成功。
+
+### 发行版构建
+
+```bash
+pnpm build:desktop
+```
+
+该脚本先执行 `pnpm typecheck`，再执行 `pnpm tauri build`。默认构建本机原生包：Linux `deb`、Windows `nsis`、macOS `dmg`；需要其他包时显式传 `--bundles`。构建产物位于：
+
+- Linux：`src-tauri/target/release/bundle/`
+- Windows：`src-tauri/target/release/bundle/`
+- macOS：`src-tauri/target/release/bundle/`
+
+只构建某一种包时可直接调用 Tauri：
+
+```bash
+pnpm tauri build --bundles deb
+```
+
+### 运行已构建程序
+
+Linux 可直接运行 release 二进制：
+
+```bash
+./src-tauri/target/release/plens
+```
+
+或运行 `bundle/` 下的安装包/AppImage。
+
+### 检查与测试
+
+```bash
+pnpm typecheck
+pnpm build
+node tests/ipc-contract.mjs
+cargo test --manifest-path src-tauri/Cargo.toml --lib
+```
+
+界面自检需要先启动 `pnpm dev`，再用带 `--remote-debugging-port=9223` 的 Chromium 打开 `http://localhost:1420`，然后运行：
+
+```bash
+pnpm test:ui
+```
+
+## CI 与发布
+
+- `.github/workflows/ci.yml`：Linux / Windows / macOS 三平台运行类型检查、前端构建、Rust 测试与 Tauri 编译（`--no-bundle`）。
+- `.github/workflows/release.yml`：推送 `v*` tag 或手动触发时，三平台构建并发布安装包。
+- 版本号：`0.1.0`；发布 tag：`v0.1.0`。
+- Release notes：[RELEASE_NOTES.md](RELEASE_NOTES.md)。
 
 ## 文档
 
@@ -27,25 +115,15 @@ pnpm tauri dev
 - [音频支持与限制](AUDIO.md)
 - [频谱图实现与精度](SPECTRUM.md)
 - [工程与 MIDI 文件格式](FILE_FORMATS.md)
+- [架构与 IPC 表](ARCHITECTURE.md)
 - [界面规格](docs/UI-SPEC.md)
 
-## 常用命令
+## 已知限制
 
-| 命令 | 说明 |
-| --- | --- |
-| `pnpm tauri dev` | 启动桌面开发模式 |
-| `pnpm build` | 前端类型检查与生产构建 |
-| `pnpm typecheck` | TypeScript 类型检查 |
-| `cargo check`（在 `src-tauri/` 内） | Rust 后端检查 |
-
-## Roadmap
-
-- [x] 阶段 1：项目骨架与界面外壳
-- [ ] 阶段 2：多音轨 MIDI 编辑与 piano roll
-- [ ] 阶段 3：多轨音频播放、混音与频谱叠加
-- [ ] 阶段 4：MIDI 导入 / 导出
-- [ ] 阶段 5：AI 辅助扒谱
+- AI 辅助扒谱候选音符不在 0.1.0 中；当前频谱层用于人工扒谱对齐与读谱。
+- 系统文件选择/保存对话框和部分平台安装包尚未由自动化测试覆盖。
+- macOS / Windows 构建由 CI 工作流定义，本机未实测对应平台安装包。
 
 ## License
 
-GPL-3.0-only
+GNU General Public License v3.0 only（`GPL-3.0-only`）。完整文本见 [LICENSE](LICENSE)。

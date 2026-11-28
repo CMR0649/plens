@@ -3,6 +3,8 @@ name = "plens"
 version = "0.1.0"
 description = "PitchLens - 开源扒谱辅助工具"
 authors = ["PitchLens contributors"]
+repository = "https://github.com/CMR0649/plens"
+homepage = "https://github.com/CMR0649/plens"
 license = "GPL-3.0-only"
 edition = "2024"
 

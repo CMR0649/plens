@@ -273,7 +273,7 @@ function AboutDialog({ onClose }: { onClose: () => void }) {
       <div className="about-dialog" role="dialog" aria-modal="true">
         <div className="about-dialog__title">PitchLens</div>
         <div className="about-dialog__line">多轨 MIDI 编辑与频谱扒谱辅助</div>
-        <div className="about-dialog__line">阶段 5 · 工程文件与 MIDI 导入导出</div>
+        <div className="about-dialog__line">v0.1.0 · 开源扒谱辅助工具</div>
         <div className="about-dialog__actions">
           <button className="modal-button" onClick={onClose}>
             关闭

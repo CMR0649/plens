@@ -25,6 +25,6 @@ pub fn app_info() -> AppResult<AppInfo> {
     Ok(AppInfo {
         name: "PitchLens",
         version: env!("CARGO_PKG_VERSION"),
-        stage: 1,
+        stage: 7,
     })
 }

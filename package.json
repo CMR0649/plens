@@ -12,7 +12,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:desktop": "node scripts/build.mjs",
+    "test:ipc": "node tests/ipc-contract.mjs",
+    "test:ui": "node tests/ui-selfcheck.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "2.12.5",
@@ -31,5 +34,14 @@
     "@vitejs/plugin-react": "6.3.0",
     "typescript": "7.0.2",
     "vite": "8.4.0"
+  },
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CMR0649/plens.git"
+  },
+  "homepage": "https://github.com/CMR0649/plens",
+  "bugs": {
+    "url": "https://github.com/CMR0649/plens/issues"
   }
 }
