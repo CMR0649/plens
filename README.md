@@ -13,7 +13,7 @@
 ## 启动
 
 ```bash
-git clone -b dev git@github.com:CMR0649/plens.git
+git clone -b dev https://github.com/CMR0649/plens.git
 cd plens
 pnpm install
 pnpm tauri dev
