@@ -21,7 +21,7 @@ jobs:
             args: "--bundles deb,appimage"
           - os: windows-latest
             args: "--bundles nsis,msi"
-          - os: macos-14
+          - os: macos-latest
             args: "--bundles dmg,app"
 
     steps:
