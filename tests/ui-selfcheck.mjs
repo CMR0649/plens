@@ -7,12 +7,13 @@
  */
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ROOT = new URL("..", import.meta.url).pathname;
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const PORT = Number(process.env.CDP_PORT ?? 9223);
 const OUT =
   process.env.PITCHLENS_SCREEN_DIR ??
-  new URL("../../.cache/screens/ui-selfcheck", import.meta.url).pathname;
+  fileURLToPath(new URL("../../.cache/screens/ui-selfcheck", import.meta.url));
 mkdirSync(OUT, { recursive: true });
 
 const targets = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json();

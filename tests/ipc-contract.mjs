@@ -2,8 +2,9 @@
 /** 核对 Tauri 注册命令、前端 invokeCommand 与 ARCHITECTURE.md 表格。 */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const backend = readFileSync(join(root, "src-tauri/src/lib.rs"), "utf8");
 const architecture = readFileSync(join(root, "ARCHITECTURE.md"), "utf8");
 const rustSources = [];
