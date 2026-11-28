@@ -1,0 +1,27 @@
+[package]
+name = "plens"
+version = "0.1.0"
+description = "PitchLens - 开源扒谱辅助工具"
+authors = ["PitchLens contributors"]
+license = "GPL-3.0-only"
+edition = "2024"
+
+[lib]
+# 桌面端仍使用 lib + bin 结构，便于后续复用同一套 Rust 核心逻辑。
+name = "plens_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2.7.6", features = [] }
+
+[dependencies]
+tauri = { version = "2.12.7", features = [] }
+serde = { version = "1.0.229", features = ["derive"] }
+thiserror = "2.0.21"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
