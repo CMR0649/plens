@@ -1,4 +1,4 @@
-import type { SpectrumColormap, SpectrumRenderInput } from "./types";
+import type { SpectrumRenderInput } from "./types";
 import type { CanvasGeometry } from "../editor/geometry";
 import { pitchToY, tickToX } from "../editor/geometry";
 import { secondsToTick, tickToSeconds } from "../editor/time";
@@ -6,31 +6,15 @@ import type { TempoEvent, Viewport } from "../types";
 
 type RgbStop = [number, number, number];
 
-const INFERNO_STOPS: RgbStop[] = [
-  [0, 0, 4],
-  [22, 11, 57],
-  [66, 10, 104],
-  [106, 23, 110],
-  [147, 38, 103],
-  [188, 55, 84],
-  [221, 81, 58],
-  [243, 120, 25],
-  [252, 165, 10],
-  [246, 215, 70],
-  [252, 255, 164],
-];
-
 const CYAN_STOPS: RgbStop[] = [
-  [3, 10, 18],
-  [5, 30, 42],
-  [8, 58, 73],
-  [13, 105, 122],
-  [28, 160, 174],
-  [80, 214, 220],
-  [200, 255, 255],
+  [10, 11, 12],
+  [13, 30, 40],
+  [13, 57, 73],
+  [15, 91, 126],
+  [24, 146, 190],
+  [41, 171, 226],
+  [170, 242, 255],
 ];
-
-const LUT_CACHE = new Map<SpectrumColormap, Uint8ClampedArray>();
 
 function buildLut(stops: RgbStop[]): Uint8ClampedArray {
   const lut = new Uint8ClampedArray(256 * 4);
@@ -52,16 +36,7 @@ function buildLut(stops: RgbStop[]): Uint8ClampedArray {
   return lut;
 }
 
-function lutFor(colormap: SpectrumColormap): Uint8ClampedArray {
-  const cached = LUT_CACHE.get(colormap);
-  if (cached) {
-    return cached;
-  }
-
-  const lut = buildLut(colormap === "inferno" ? INFERNO_STOPS : CYAN_STOPS);
-  LUT_CACHE.set(colormap, lut);
-  return lut;
-}
+const LUT = buildLut(CYAN_STOPS);
 
 class SpectrumRenderer {
   private canvas: HTMLCanvasElement | null = null;
@@ -110,7 +85,7 @@ class SpectrumRenderer {
     ppq: number,
     tempoMap: TempoEvent[],
   ): void {
-    const { entry, colormap, opacity } = spectrum;
+    const { entry, opacity } = spectrum;
     if (opacity <= 0 || geometry.gridWidth <= 0) {
       return;
     }
@@ -205,7 +180,7 @@ class SpectrumRenderer {
       return;
     }
 
-    const lut = lutFor(colormap);
+    const lut = LUT;
     const pixels = surface.imageData.data;
     const bins = meta.bins;
 

@@ -16,6 +16,7 @@ import {
   useSpectrumData,
 } from "./spectrum/dataStore";
 import { secondsToTick, tickToSeconds } from "./editor/time";
+import { useMeterStore } from "./audio/meterStore";
 import "./theme/tokens.css";
 import "./app/global.css";
 
@@ -28,6 +29,7 @@ if (import.meta.env.DEV) {
       cacheAudioBuffer,
       getAudioContext,
       getAnalyser,
+      useMeterStore,
       useSpectrumSettings,
       useSpectrumData,
       buildPyramid,

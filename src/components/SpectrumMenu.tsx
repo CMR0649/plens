@@ -1,11 +1,13 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Check, Eye, EyeOff, Link2, Unlink } from "lucide-react";
+import { Check, Eye, EyeOff, Link2, SlidersHorizontal, Unlink } from "lucide-react";
 import type { Track } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { useSpectrumSettings } from "../spectrum/settingsStore";
 import { useSpectrumData } from "../spectrum/dataStore";
+import { TRACK_COLORS } from "./trackColors";
+import "./TrackContextMenu.css";
 import "./SpectrumMenu.css";
 
 interface SpectrumMenuProps {
@@ -30,6 +32,8 @@ export function SpectrumMenu({
     (state) => state.setActiveAudioTrackId,
   );
   const bindAudioTrack = useProjectStore((state) => state.bindAudioTrack);
+  const setTrackColor = useProjectStore((state) => state.setTrackColor);
+  const toggleInspector = useUiStore((state) => state.toggleInspector);
   const isActive = activeAudioTrackId === audio.id;
   const selectedTrackId = useUiStore((state) => state.selectedTrackId);
   const boundTrackId = audio.boundTrackId;
@@ -122,6 +126,39 @@ export function SpectrumMenu({
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className="spectrum-menu__title">{audio.name}</div>
+
+      <button
+        className="spectrum-menu__item"
+        role="menuitem"
+        onClick={() => {
+          toggleInspector(true);
+          onClose();
+        }}
+      >
+        <SlidersHorizontal size={14} strokeWidth={1.8} />
+        轨道属性
+      </button>
+
+      <div className="spectrum-menu__label">轨道颜色</div>
+      <div className="track-color-grid">
+        {TRACK_COLORS.map((color) => (
+          <button
+            key={color.value}
+            className={
+              audio.color === color.value
+                ? "track-color-swatch track-color-swatch--active"
+                : "track-color-swatch"
+            }
+            style={{ background: color.value }}
+            aria-label={color.label}
+            title={color.label}
+            onClick={() => {
+              setTrackColor(audio.id, color.value);
+              onClose();
+            }}
+          />
+        ))}
+      </div>
 
       <button
         className="spectrum-menu__item"

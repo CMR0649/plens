@@ -1,0 +1,41 @@
+.mix-slider {
+  position: relative;
+  height: 14px;
+  min-width: 20px;
+  flex: 1 1 auto;
+  cursor: ew-resize;
+  outline: none;
+}
+
+.mix-slider__slot {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  left: 0;
+  height: 9px;
+  background: var(--display-bg);
+}
+
+.mix-slider--pan .mix-slider__slot {
+  background: var(--slider-slot);
+}
+
+.mix-slider__fill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 9px;
+  background: var(--slider-fill);
+}
+
+.mix-slider__handle {
+  position: absolute;
+  top: 1px;
+  width: 4px;
+  height: 12px;
+  background: var(--slider-handle);
+}
+
+.mix-slider:focus-visible .mix-slider__handle {
+  outline: 1px solid var(--text-primary);
+}

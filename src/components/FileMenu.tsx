@@ -161,7 +161,7 @@ export function FileMenu() {
   return (
     <div className="file-menu-trigger" ref={triggerRef}>
       <Button
-        className="transport-button transport-button--file"
+        className="menubar-item"
         aria-label="文件"
         aria-expanded={open}
         onPress={() => {
@@ -173,7 +173,7 @@ export function FileMenu() {
           setOpen((value) => !value);
         }}
       >
-        <FolderOpen size={16} strokeWidth={1.8} />
+        文件
       </Button>
 
       {open

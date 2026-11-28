@@ -1,146 +1,106 @@
-import { useStore } from "zustand";
+import { Button } from "react-aria-components";
 import {
-  Button,
-  Disclosure,
-  DisclosurePanel,
-} from "react-aria-components";
-import {
-  ChevronDown,
-  ChevronUp,
-  Ghost,
-  Redo2,
-  Undo2,
+  MousePointer2,
+  Pencil,
+  Scissors,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { SNAP_OPTIONS, type SnapId } from "../editor/snap";
-import {
-  quantizeSelection,
-  redoProject,
-  undoProject,
-} from "../editor/commands";
 import { CompactSelect } from "./CompactSelect";
 import { PianoRollCanvas } from "./PianoRollCanvas";
-import { SpectrumSettings } from "./SpectrumSettings";
+import { TimeRuler } from "./TimeRuler";
+import { PianoVerticalScrollbar } from "./PianoVerticalScrollbar";
 import "./PianoRoll.css";
 
-const SNAP_SELECT_OPTIONS = SNAP_OPTIONS.map((option) => ({
-  id: option.id,
-  label: option.label,
-}));
+const TOOLS = [
+  { id: "select", icon: MousePointer2, label: "选择" },
+  { id: "pencil", icon: Pencil, label: "铅笔" },
+  { id: "scissors", icon: Scissors, label: "剪刀" },
+] as const;
+
+function PartBar() {
+  const tick = useUiStore((state) => state.playheadTick);
+  const viewport = useUiStore((state) => state.viewport);
+  const x = 78 + (tick - viewport.scrollX) * viewport.pixelsPerTick;
+
+  return (
+    <div className="part-bar" aria-hidden="true">
+      <div className="part-bar__fill" />
+      <div className="part-bar__playhead" style={{ left: x }} />
+    </div>
+  );
+}
 
 export function PianoRoll() {
-  const collapsed = useUiStore((state) => state.pianoRollCollapsed);
-  const setCollapsed = useUiStore((state) => state.setPianoRollCollapsed);
+  const activeTool = useUiStore((state) => state.activeTool);
+  const setActiveTool = useUiStore((state) => state.setActiveTool);
+  const rollSnap = useUiStore((state) => state.rollSnap);
+  const setRollSnap = useUiStore((state) => state.setRollSnap);
+  const toggleInspector = useUiStore((state) => state.toggleInspector);
   const selectedTrackId = useUiStore((state) => state.selectedTrackId);
-  const snap = useUiStore((state) => state.snap);
-  const setSnap = useUiStore((state) => state.setSnap);
-  const ghostNotesVisible = useUiStore(
-    (state) => state.ghostNotesVisible,
-  );
-  const toggleGhostNotes = useUiStore(
-    (state) => state.toggleGhostNotes,
-  );
-  const selectedNoteCount = useUiStore(
-    (state) => state.selectedNoteIds.length,
-  );
-  const activeTrackName = useProjectStore((state) => {
-    const track = state.project.tracks.find(
-      (entry) => entry.id === selectedTrackId,
-    );
-    return track?.name ?? "";
-  });
-  const canUndo = useStore(
-    useProjectStore.temporal,
-    (state) => state.pastStates.length > 0,
-  );
-  const canRedo = useStore(
-    useProjectStore.temporal,
-    (state) => state.futureStates.length > 0,
+  const track = useProjectStore((state) =>
+    state.project.tracks.find((entry) => entry.id === selectedTrackId),
   );
 
   return (
-    <Disclosure
-      className={({ isExpanded }) =>
-        isExpanded ? "piano-roll" : "piano-roll piano-roll--collapsed"
-      }
-      isExpanded={!collapsed}
-      onExpandedChange={(isExpanded) => setCollapsed(!isExpanded)}
-    >
-      <div className="panel-header piano-roll__header">
-        <div className="piano-roll__identity">
-          <span className="panel-header__title">钢琴卷帘</span>
-          <span className="piano-roll__track">{activeTrackName}</span>
+    <section className="piano-roll">
+      <div className="piano-toolbar">
+        <div className="piano-toolbar__tools">
+          {TOOLS.map(({ id, icon: Icon, label }) => (
+            <Button
+              key={id}
+              className={
+                activeTool === id ? "tb-button tb-button--active" : "tb-button"
+              }
+              aria-label={label}
+              aria-pressed={activeTool === id}
+              onPress={() => setActiveTool(id)}
+            >
+              <Icon size={15} strokeWidth={1.7} />
+            </Button>
+          ))}
         </div>
 
-        <div className="piano-roll__tools">
+        <div className="piano-toolbar__grid">
+          <span className="toolbar-label">GRID</span>
           <CompactSelect
-            ariaLabel="吸附"
-            value={snap}
-            options={SNAP_SELECT_OPTIONS}
-            onChange={(value) => setSnap(value as SnapId)}
-            className="snap-select"
+            ariaLabel="卷帘网格"
+            value={rollSnap}
+            options={SNAP_OPTIONS.map((option) => ({
+              id: option.id,
+              label: option.label,
+            }))}
+            onChange={(value) => setRollSnap(value as SnapId)}
+            className="toolbar-select"
           />
+        </div>
 
+        <div className="piano-toolbar__track">
+          <span className="piano-toolbar__track-name">
+            {track?.name ?? "未选择轨道"}
+          </span>
           <Button
-            className="tool-button tool-button--text"
-            aria-label="量化"
-            isDisabled={selectedNoteCount === 0 || snap === "off"}
-            onPress={quantizeSelection}
+            className="tb-button"
+            aria-label="轨道属性"
+            onPress={() => toggleInspector(true)}
           >
-            Quantize
-          </Button>
-
-          <Button
-            className={
-              ghostNotesVisible
-                ? "tool-button tool-button--active"
-                : "tool-button"
-            }
-            aria-label="显示其他轨音符"
-            aria-pressed={ghostNotesVisible}
-            onPress={toggleGhostNotes}
-          >
-            <Ghost size={15} strokeWidth={1.8} />
-          </Button>
-
-          <SpectrumSettings />
-
-          <Button
-            className="tool-button"
-            aria-label="撤销"
-            isDisabled={!canUndo}
-            onPress={undoProject}
-          >
-            <Undo2 size={15} strokeWidth={1.8} />
-          </Button>
-
-          <Button
-            className="tool-button"
-            aria-label="重做"
-            isDisabled={!canRedo}
-            onPress={redoProject}
-          >
-            <Redo2 size={15} strokeWidth={1.8} />
-          </Button>
-
-          <Button
-            slot="trigger"
-            className="panel-toggle"
-            aria-label={collapsed ? "展开钢琴卷帘" : "收起钢琴卷帘"}
-          >
-            {collapsed ? (
-              <ChevronUp size={15} aria-hidden="true" />
-            ) : (
-              <ChevronDown size={15} aria-hidden="true" />
-            )}
+            <SlidersHorizontal size={14} strokeWidth={1.7} />
           </Button>
         </div>
       </div>
 
-      <DisclosurePanel className="piano-roll__surface">
-        <PianoRollCanvas />
-      </DisclosurePanel>
-    </Disclosure>
+      <PartBar />
+      <div className="piano-ruler">
+        <TimeRuler height={24} leftPadding={78} />
+      </div>
+      <div className="piano-canvas-row">
+        <div className="piano-canvas-wrap">
+          <PianoRollCanvas />
+        </div>
+        <PianoVerticalScrollbar />
+      </div>
+    </section>
   );
 }

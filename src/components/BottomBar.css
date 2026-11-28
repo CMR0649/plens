@@ -1,0 +1,135 @@
+.bottom-bar {
+  display: flex;
+  height: var(--bottombar-height);
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px;
+  border-top: 1px solid var(--separator);
+  background: var(--bg-bottombar);
+}
+
+.bottom-status {
+  display: flex;
+  width: 210px;
+  min-width: 160px;
+  flex: 0 1 220px;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.bottom-status__dot {
+  width: 4px;
+  height: 4px;
+  background: var(--display-text);
+}
+
+.bottom-status {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+
+.bottom-status__text {
+  overflow: hidden;
+  flex: 1 1 auto;
+  color: var(--text-dim);
+  font-size: 9px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bottom-status__text--error {
+  color: var(--danger);
+}
+
+.bottom-status__progress {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 2px;
+  background: var(--bg-scrollbar-trough);
+}
+
+.bottom-status__progress-fill {
+  height: 100%;
+  background: var(--display-text);
+}
+
+.bottom-scroll {
+  display: flex;
+  height: 18px;
+  flex: 1 1 auto;
+  min-width: 100px;
+  align-items: center;
+  gap: 2px;
+}
+
+.bottom-scroll__arrow {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  padding: 0;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+  background: var(--btn-face);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.bottom-scroll__arrow:hover {
+  background: var(--btn-face-hover);
+}
+
+.bottom-scroll__trough {
+  position: relative;
+  height: 18px;
+  flex: 1 1 auto;
+  background: var(--bg-scrollbar-trough);
+}
+
+.bottom-scroll__thumb {
+  position: absolute;
+  top: 0;
+  height: 18px;
+  border-radius: 3px;
+  background: var(--el-scrollbar-thumb);
+  cursor: ew-resize;
+}
+
+.bottom-scroll__thumb:hover {
+  background: var(--btn-face-hover);
+}
+
+.bottom-zoom {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+}
+
+.bottom-zoom__button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+  background: var(--btn-face);
+  color: var(--text-secondary);
+}
+
+.bottom-zoom__button:hover {
+  background: var(--btn-face-hover);
+  color: var(--text-primary);
+}
+
+.bottom-zoom__reset {
+  width: 7px;
+  height: 7px;
+  border: 1px solid currentColor;
+  border-radius: 0;
+}

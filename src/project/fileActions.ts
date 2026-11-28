@@ -12,11 +12,7 @@ import type { Project, Track } from "../types";
 import type { MidiExportOutcome, MidiImportResult } from "../midi/types";
 import type { ProjectSaveResult } from "./types";
 
-const COLORS = [
-  "var(--color-track-1)",
-  "var(--color-track-2)",
-  "var(--color-track-3)",
-];
+const COLORS = ["var(--track-blue)"];
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;

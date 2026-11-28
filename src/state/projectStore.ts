@@ -36,7 +36,7 @@ const DEFAULT_PROJECT: Project = {
     {
       id: "track-1",
       name: "轨道 1",
-      color: "var(--color-track-1)",
+      color: "var(--track-blue)",
       kind: "midi",
       notes: [
         { id: "track-1-note-1", midi: 60, startTick: 0, durationTick: 480, velocity: 96 },
@@ -62,7 +62,7 @@ const DEFAULT_PROJECT: Project = {
     {
       id: "track-2",
       name: "轨道 2",
-      color: "var(--color-track-2)",
+      color: "var(--track-blue)",
       kind: "midi",
       notes: [
         { id: "track-2-note-1", midi: 60, startTick: 0, durationTick: 1920, velocity: 88 },
@@ -114,6 +114,7 @@ export interface ProjectState {
   bindAudioTrack: (trackId: string, midiTrackId: string | null) => void;
   setTrackGain: (trackId: string, gain: number) => void;
   setTrackPan: (trackId: string, pan: number) => void;
+  setTrackColor: (trackId: string, color: string) => void;
 }
 
 export const useProjectStore = create<ProjectState>()(
@@ -230,11 +231,7 @@ export const useProjectStore = create<ProjectState>()(
         })),
       addAudioTrack: (audio) => {
         const id = `track-${createNoteId()}`;
-        const colors = [
-          "var(--color-track-1)",
-          "var(--color-track-2)",
-          "var(--color-track-3)",
-        ];
+        const colors = ["var(--track-blue)"];
         set((state) => ({
           project: {
             ...state.project,
@@ -340,13 +337,22 @@ export const useProjectStore = create<ProjectState>()(
             },
           };
         }),
+      setTrackColor: (trackId, color) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: state.project.tracks.map((track) =>
+              track.id === trackId ? { ...track, color } : track,
+            ),
+          },
+        })),
       setTrackGain: (trackId, gain) =>
         set((state) => ({
           project: {
             ...state.project,
             tracks: state.project.tracks.map((track) =>
               track.id === trackId
-                ? { ...track, gain: Math.min(1, Math.max(0, gain)) }
+                ? { ...track, gain: Math.min(2, Math.max(0, gain)) }
                 : track,
             ),
           },

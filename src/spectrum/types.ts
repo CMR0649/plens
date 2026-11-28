@@ -46,9 +46,6 @@ export interface SpectrumProgress {
   percent: number;
 }
 
-export type SpectrumColormap = "inferno" | "cyan";
-export type SpectrumLayer = "belowNotes" | "aboveNotes";
-
 export interface SpectrumEntry {
   meta: SpectrumMeta;
   /** frame-major: frame × bins。 */
@@ -62,9 +59,7 @@ export interface SpectrumEntry {
 
 export interface SpectrumRenderInput {
   entry: SpectrumEntry;
-  colormap: SpectrumColormap;
   opacity: number;
-  layer: SpectrumLayer;
   offsetTick: number;
 }
 

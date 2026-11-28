@@ -68,24 +68,39 @@ function drawNoteBlock(
     return;
   }
 
-  ctx.fillStyle = color;
-  ctx.globalAlpha = preview ? 0.9 : 1;
-  ctx.fillRect(rect.x, rect.y, Math.max(MIN_NOTE_WIDTH, rect.width), rect.height);
+  const width = Math.max(MIN_NOTE_WIDTH, rect.width);
+  ctx.globalAlpha = preview ? 0.72 : 1;
+  ctx.fillStyle = selected ? palette.accent : color;
+  ctx.fillRect(rect.x, rect.y, width, rect.height);
   ctx.globalAlpha = 1;
 
-  if (selected || preview) {
-    ctx.strokeStyle = selected ? palette.text : palette.accent;
-    ctx.lineWidth = selected ? 1.4 : 1;
-    if (preview) {
-      ctx.setLineDash([3, 2]);
-    }
-    ctx.strokeRect(
-      rect.x + 0.5,
-      rect.y + 0.5,
-      Math.max(MIN_NOTE_WIDTH, rect.width) - 1,
-      rect.height - 1,
-    );
+  ctx.fillStyle = palette.noteEdge;
+  ctx.fillRect(rect.x, rect.y, width, 1);
+  ctx.fillRect(rect.x, rect.y + rect.height - 1, width, 1);
+
+  if (selected) {
+    ctx.strokeStyle = palette.text;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, width - 1, rect.height - 1);
+  } else if (preview) {
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 2]);
+    ctx.strokeRect(rect.x + 0.5, rect.y + 0.5, width - 1, rect.height - 1);
     ctx.setLineDash([]);
+  }
+
+  if (width >= 22 && rect.height >= 13) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, width, rect.height);
+    ctx.clip();
+    ctx.fillStyle = palette.noteText;
+    ctx.font = `10px ${palette.monoFont}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(pitchName(note.midi), rect.x + 3, rect.y + 1);
+    ctx.restore();
   }
 }
 
@@ -135,7 +150,7 @@ function drawGridLines(
     drawLines(beatTicks, palette.gridStrong, 1, 2000);
   }
 
-  drawLines(barTicks, palette.borderStrong, 1.5, 2000);
+  drawLines(barTicks, palette.borderStrong, 2, 2000);
 }
 
 function drawRows(
@@ -190,7 +205,7 @@ function drawGhostNotes(
   options: DrawPianoRollOptions,
   geometry: CanvasGeometry,
 ): void {
-  const { project, activeTrack, viewport, ghostNotesVisible } = options;
+  const { project, activeTrack, viewport, ghostNotesVisible, palette } = options;
 
   if (!ghostNotesVisible) {
     return;
@@ -212,7 +227,10 @@ function drawGhostNotes(
       continue;
     }
 
-    const color = resolveCssColor(track.color);
+    const color =
+      track.color === "var(--track-blue)"
+        ? palette.noteFill
+        : resolveCssColor(track.color);
 
     for (const note of track.notes) {
       if (note.midi < endPitch || note.midi > startPitch) {
@@ -248,11 +266,9 @@ function getPreviewState(
 ): {
   extraNotes: Note[];
   hiddenIds: Set<string>;
-  velocityOverride: { id: string; velocity: number } | null;
 } {
   const hiddenIds = new Set<string>();
   let extraNotes: Note[] = [];
-  let velocityOverride: { id: string; velocity: number } | null = null;
 
   if (gesture?.kind === "note" && gesture.moved) {
     extraNotes = gesture.originals.map((note) =>
@@ -267,14 +283,9 @@ function getPreviewState(
     hiddenIds.add(gesture.original.id);
   } else if (gesture?.kind === "draw") {
     extraNotes = [gesture.note];
-  } else if (gesture?.kind === "velocity") {
-    velocityOverride = {
-      id: gesture.noteId,
-      velocity: gesture.velocity,
-    };
   }
 
-  return { extraNotes, hiddenIds, velocityOverride };
+  return { extraNotes, hiddenIds };
 }
 
 function drawActiveNotes(
@@ -290,7 +301,10 @@ function drawActiveNotes(
 
   const selected = new Set(selectedNoteIds);
   const { extraNotes, hiddenIds } = getPreviewState(gesture);
-  const color = resolveCssColor(activeTrack.color);
+  const color =
+    activeTrack.color === "var(--track-blue)"
+      ? palette.noteFill
+      : resolveCssColor(activeTrack.color);
 
   for (const note of activeTrack.notes) {
     if (hiddenIds.has(note.id)) {
@@ -343,126 +357,6 @@ function drawMarquee(
   ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
 }
 
-function drawRuler(
-  ctx: CanvasRenderingContext2D,
-  options: DrawPianoRollOptions,
-  geometry: CanvasGeometry,
-  playheadX: number | null,
-): void {
-  const { project, viewport, palette } = options;
-  const barTicks = ticksPerBar(project.ppq, project.timeSignature);
-  const beatTicks = ticksPerBeat(project.ppq, project.timeSignature);
-  const startTick = Math.max(0, viewport.scrollX);
-  const endTick = startTick + geometry.gridWidth / viewport.pixelsPerTick;
-  const firstBar = Math.floor(startTick / barTicks);
-  const lastBar = Math.ceil(endTick / barTicks);
-  const barPx = barTicks * viewport.pixelsPerTick;
-  const labelEvery = Math.max(1, Math.ceil(28 / Math.max(1, barPx)));
-
-  fillRect(
-    ctx,
-    geometry.gridLeft,
-    0,
-    geometry.gridWidth,
-    geometry.gridTop,
-    palette.panel,
-  );
-
-  ctx.font = `10px ${palette.monoFont}`;
-  ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-
-  for (let bar = firstBar; bar <= lastBar; bar += 1) {
-    const x = tickToX(bar * barTicks, viewport, geometry);
-
-    if (x < geometry.gridLeft || x > geometry.gridLeft + geometry.gridWidth) {
-      continue;
-    }
-
-    fillRect(
-      ctx,
-      x,
-      0,
-      1,
-      geometry.gridTop,
-      bar % 4 === 0 ? palette.border : palette.borderStrong,
-    );
-
-    if ((bar - firstBar) % labelEvery === 0) {
-      ctx.fillStyle = palette.textDim;
-      ctx.fillText(String(bar + 1), x + 5, geometry.gridTop / 2);
-    }
-  }
-
-  const firstBeat = Math.floor(startTick / beatTicks);
-  const lastBeat = Math.ceil(endTick / beatTicks);
-
-  for (let beat = firstBeat; beat <= lastBeat; beat += 1) {
-    if (beat % project.timeSignature.numerator === 0) {
-      continue;
-    }
-
-    const x = tickToX(beat * beatTicks, viewport, geometry);
-
-    if (x >= geometry.gridLeft && x <= geometry.gridLeft + geometry.gridWidth) {
-      fillRect(ctx, x, geometry.gridTop - 5, 1, 5, palette.gridStrong);
-    }
-  }
-
-  fillRect(
-    ctx,
-    geometry.gridLeft,
-    geometry.gridTop - 1,
-    geometry.gridWidth,
-    1,
-    palette.border,
-  );
-
-  fillRect(ctx, 0, 0, geometry.gridLeft, geometry.gridTop, palette.panel);
-
-  const loopGesture = options.gesture?.kind === "loop" ? options.gesture : null;
-  const loopStart = loopGesture
-    ? Math.min(loopGesture.startTick, loopGesture.currentTick)
-    : options.loopStartTick;
-  const loopEnd = loopGesture
-    ? Math.max(loopGesture.startTick, loopGesture.currentTick)
-    : options.loopEndTick;
-  const looping = loopGesture ? loopGesture.moved : options.loopEnabled;
-
-  if (loopEnd > loopStart) {
-    const x1 = Math.max(geometry.gridLeft, tickToX(loopStart, viewport, geometry));
-    const x2 = Math.min(
-      geometry.gridLeft + geometry.gridWidth,
-      tickToX(loopEnd, viewport, geometry),
-    );
-
-    if (x2 > x1) {
-      ctx.fillStyle = palette.accentSoft;
-      ctx.fillRect(x1, 0, x2 - x1, geometry.gridTop);
-      fillRect(
-        ctx,
-        x1,
-        0,
-        x2 - x1,
-        2,
-        looping ? palette.accent : palette.accentDim,
-      );
-      fillRect(ctx, x1, 0, 1, geometry.gridTop, palette.accentDim);
-      fillRect(ctx, x2 - 1, 0, 1, geometry.gridTop, palette.accentDim);
-    }
-  }
-
-  if (playheadX !== null) {
-    ctx.fillStyle = palette.accent;
-    ctx.beginPath();
-    ctx.moveTo(playheadX, geometry.gridTop);
-    ctx.lineTo(playheadX - 4, geometry.gridTop - 6);
-    ctx.lineTo(playheadX + 4, geometry.gridTop - 6);
-    ctx.closePath();
-    ctx.fill();
-  }
-}
-
 function drawKeyboard(
   ctx: CanvasRenderingContext2D,
   options: DrawPianoRollOptions,
@@ -480,14 +374,8 @@ function drawKeyboard(
     PITCH_COUNT - 1,
   );
 
-  fillRect(
-    ctx,
-    0,
-    geometry.gridTop,
-    geometry.gridLeft,
-    geometry.gridHeight,
-    palette.panel,
-  );
+  ctx.fillStyle = palette.keyWhite;
+  ctx.fillRect(0, geometry.gridTop, geometry.gridLeft, geometry.gridHeight);
 
   for (let pitch = firstPitch; pitch >= lastPitch; pitch -= 1) {
     const y = pitchToY(pitch, viewport, geometry);
@@ -502,146 +390,37 @@ function drawKeyboard(
     const black = isBlackKey(pitch);
     const active =
       gesture?.kind === "keyboard" && gesture.pitch === pitch;
-    fillRect(
-      ctx,
-      0,
-      y,
-      geometry.gridLeft,
-      viewport.rowHeight,
-      active
-        ? palette.accentSoftStrong
-        : black
-          ? palette.bgDeep
-          : palette.panel2,
-    );
+    const height = Math.max(1, viewport.rowHeight);
 
-    fillRect(
-      ctx,
-      0,
-      y + viewport.rowHeight - 1,
-      geometry.gridLeft,
-      1,
-      black ? palette.grid : palette.border,
-    );
+    ctx.fillStyle = palette.keyWhite;
+    ctx.fillRect(0, y, geometry.gridLeft, height);
 
-    if (!black) {
-      fillRect(ctx, geometry.gridLeft - 4, y, 4, viewport.rowHeight, palette.panel);
+    if (black) {
+      ctx.fillStyle = active ? palette.accent : palette.keyBlack;
+      ctx.fillRect(0, y, Math.round(geometry.gridLeft * 0.52), height * 0.62);
+    } else if (active) {
+      ctx.fillStyle = palette.accent;
+      ctx.fillRect(0, y, geometry.gridLeft, height);
     }
 
+    ctx.fillStyle = palette.keySeparator;
+    ctx.fillRect(0, y + height - 1, geometry.gridLeft, 1);
+
     if (pitch % 12 === 0) {
-      ctx.fillStyle = palette.textDim;
-      ctx.font = `9px ${palette.monoFont}`;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
+      ctx.fillStyle = palette.keyLabel;
+      ctx.font = `10px ${palette.monoFont}`;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
       ctx.fillText(
         pitchName(pitch),
-        8,
-        y + viewport.rowHeight / 2,
+        geometry.gridLeft - 4,
+        y + height - 2,
       );
     }
   }
 
-  fillRect(
-    ctx,
-    geometry.gridLeft - 1,
-    geometry.gridTop,
-    1,
-    geometry.gridHeight,
-    palette.borderStrong,
-  );
-}
-
-function drawVelocityLane(
-  ctx: CanvasRenderingContext2D,
-  options: DrawPianoRollOptions,
-  geometry: CanvasGeometry,
-  playheadX: number | null,
-): void {
-  const {
-    activeTrack,
-    viewport,
-    selectedNoteIds,
-    palette,
-    gesture,
-  } = options;
-
-  fillRect(
-    ctx,
-    geometry.gridLeft,
-    geometry.velocityTop,
-    geometry.gridWidth,
-    geometry.velocityHeight,
-    palette.panel,
-  );
-  fillRect(
-    ctx,
-    geometry.gridLeft,
-    geometry.velocityTop,
-    geometry.gridWidth,
-    1,
-    palette.borderStrong,
-  );
-  fillRect(
-    ctx,
-    0,
-    geometry.velocityTop,
-    geometry.gridLeft,
-    geometry.velocityHeight,
-    palette.panel,
-  );
-
-  ctx.fillStyle = palette.textDim;
-  ctx.font = `9px ${palette.monoFont}`;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText("VEL", 8, geometry.velocityTop + 14);
-
-  if (!activeTrack) {
-    return;
-  }
-
-  const selected = new Set(selectedNoteIds);
-  const color = resolveCssColor(activeTrack.color);
-  const maxBarHeight = Math.max(4, geometry.velocityHeight - 18);
-  const baseY = geometry.velocityTop + geometry.velocityHeight - 9;
-  const override =
-    gesture?.kind === "velocity"
-      ? { id: gesture.noteId, velocity: gesture.velocity }
-      : null;
-
-  for (const note of activeTrack.notes) {
-    const x = tickToX(note.startTick, viewport, geometry);
-
-    if (x < geometry.gridLeft || x > geometry.gridLeft + geometry.gridWidth) {
-      continue;
-    }
-
-    const velocity = override?.id === note.id ? override.velocity : note.velocity;
-    const height = Math.max(2, (velocity / 127) * maxBarHeight);
-    ctx.globalAlpha = selected.has(note.id) ? 1 : 0.6;
-    fillRect(
-      ctx,
-      Math.round(x),
-      baseY - height,
-      3,
-      height,
-      selected.has(note.id) ? palette.text : color,
-    );
-    ctx.globalAlpha = 1;
-  }
-
-  if (playheadX !== null) {
-    fillRect(
-      ctx,
-      playheadX,
-      geometry.velocityTop,
-      1,
-      geometry.velocityHeight,
-      palette.accent,
-    );
-  }
-
-  fillRect(ctx, 0, geometry.velocityTop, geometry.gridLeft, 1, palette.borderStrong);
+  ctx.fillStyle = palette.keySeparator;
+  ctx.fillRect(geometry.gridLeft - 1, geometry.gridTop, 1, geometry.gridHeight);
 }
 
 export function drawPianoRoll(options: DrawPianoRollOptions): void {
@@ -680,6 +459,18 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
   ctx.clip();
 
   drawRows(ctx, viewport, geometry, palette);
+
+  if (options.spectrum) {
+    drawSpectrum(
+      ctx,
+      options.spectrum,
+      viewport,
+      geometry,
+      project.ppq,
+      project.tempoMap,
+    );
+  }
+
   drawGridLines(
     ctx,
     project,
@@ -689,31 +480,8 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
     palette,
   );
 
-  if (options.spectrum?.layer === "belowNotes") {
-    drawSpectrum(
-      ctx,
-      options.spectrum,
-      viewport,
-      geometry,
-      project.ppq,
-      project.tempoMap,
-    );
-  }
-
   drawGhostNotes(ctx, options, geometry);
   drawActiveNotes(ctx, options, geometry);
-
-  if (options.spectrum?.layer === "aboveNotes") {
-    drawSpectrum(
-      ctx,
-      options.spectrum,
-      viewport,
-      geometry,
-      project.ppq,
-      project.tempoMap,
-    );
-  }
-
   drawMarquee(ctx, gesture, palette);
 
   const loopGesture = gesture?.kind === "loop" ? gesture : null;
@@ -740,13 +508,11 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
       geometry.gridTop,
       1.5,
       geometry.gridHeight,
-      palette.accent,
+      palette.playhead,
     );
   }
 
   ctx.restore();
 
-  drawRuler(ctx, options, geometry, playheadX);
   drawKeyboard(ctx, options, geometry);
-  drawVelocityLane(ctx, options, geometry, playheadX);
 }

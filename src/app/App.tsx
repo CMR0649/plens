@@ -1,36 +1,77 @@
-import { useEffect } from "react";
-import { Inspector } from "../components/Inspector";
-import { PianoRoll } from "../components/PianoRoll";
-import { StatusBar } from "../components/StatusBar";
-import { TempoMenu } from "../components/TempoMenu";
+import { useEffect, useRef } from "react";
+import { MenuBar } from "../components/MenuBar";
+import { MainToolbar } from "../components/MainToolbar";
 import { TrackPanel } from "../components/TrackPanel";
-import { TransportBar } from "../components/TransportBar";
-import { useUiStore } from "../state/uiStore";
-import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
+import { PianoRoll } from "../components/PianoRoll";
+import { BottomBar } from "../components/BottomBar";
+import { TrackInspector } from "../components/TrackInspector";
+import { TempoMenu } from "../components/TempoMenu";
+import { SpectrumSettings } from "../components/SpectrumSettings";
 import { setupAudioDrop } from "../audio/importAudio";
+import { startMeterLoop } from "../audio/meterStore";
+import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
+import { useUiStore } from "../state/uiStore";
 import "./app.css";
 
 export function App() {
   useKeyboardShortcuts();
-  const pianoRollCollapsed = useUiStore((state) => state.pianoRollCollapsed);
+  const trackAreaRatio = useUiStore((state) => state.trackAreaRatio);
+  const setTrackAreaRatio = useUiStore((state) => state.setTrackAreaRatio);
+  const workspaceRef = useRef<HTMLElement>(null);
 
   useEffect(() => setupAudioDrop(), []);
+  useEffect(() => startMeterLoop(), []);
+
+  const onSplitterDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const workspace = workspaceRef.current;
+    if (!workspace) {
+      return;
+    }
+    const rect = workspace.getBoundingClientRect();
+    const pointerId = event.pointerId;
+    const target = event.currentTarget;
+    target.setPointerCapture(pointerId);
+
+    const move = (moveEvent: PointerEvent) => {
+      setTrackAreaRatio((moveEvent.clientY - rect.top) / rect.height);
+    };
+    const up = () => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", up);
+      if (target.hasPointerCapture(pointerId)) {
+        target.releasePointerCapture(pointerId);
+      }
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", up);
+  };
 
   return (
     <div className="app-shell">
-      <TransportBar />
-      <main className="app-workspace">
+      <MenuBar />
+      <MainToolbar />
+      <main className="app-workspace" ref={workspaceRef}>
         <div
-          className="app-stage"
-          data-piano-roll-collapsed={String(pianoRollCollapsed)}
+          className="app-track-area"
+          style={{ flexBasis: `${trackAreaRatio * 100}%` }}
         >
           <TrackPanel />
+        </div>
+        <div
+          className="app-splitter"
+          role="separator"
+          aria-orientation="horizontal"
+          onPointerDown={onSplitterDown}
+        />
+        <div className="app-piano-area">
           <PianoRoll />
         </div>
-        <Inspector />
       </main>
-      <StatusBar />
+      <BottomBar />
+      <TrackInspector />
       <TempoMenu />
+      <SpectrumSettings />
     </div>
   );
 }

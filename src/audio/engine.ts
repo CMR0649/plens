@@ -2,7 +2,7 @@ import type { Project, Track } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { secondsToTick, tickToSeconds, ticksPerBeat } from "../editor/time";
-import { getAudioContext, getCachedAudioBuffer, getMasterGain } from "./audioContext";
+import { getAnalyser, getAudioContext, getCachedAudioBuffer, getMasterGain } from "./audioContext";
 import { MidiSynth } from "./midiSynth";
 
 const LOOKAHEAD_SECONDS = 0.1;
@@ -14,7 +14,26 @@ const RESTART_DELAY_MS = 20;
 interface TrackGraph {
   gain: GainNode;
   panner: StereoPannerNode;
+  splitter?: ChannelSplitterNode;
+  analyserLeft?: AnalyserNode;
+  analyserRight?: AnalyserNode;
   synth?: MidiSynth;
+}
+
+export interface MeterLevel {
+  left: number;
+  right: number;
+}
+
+function peakDb(data: Float32Array): number {
+  let peak = 0;
+  for (const value of data) {
+    const absolute = Math.abs(value);
+    if (absolute > peak) {
+      peak = absolute;
+    }
+  }
+  return peak > 0.000001 ? 20 * Math.log10(peak) : -60;
 }
 
 interface OccurrenceOptions {
@@ -51,6 +70,7 @@ function occurrenceForTick(tick: number, options: OccurrenceOptions): number | n
 class AudioEngine {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private meterSink: GainNode | null = null;
   private graphs = new Map<string, TrackGraph>();
   private sources = new Map<string, AudioBufferSourceNode>();
   private scheduledNotes = new Map<string, number>();
@@ -106,9 +126,30 @@ class AudioEngine {
       if (!graph) {
         const gain = this.context.createGain();
         const panner = this.context.createStereoPanner();
+        const splitter = this.context.createChannelSplitter(2);
+        const analyserLeft = this.context.createAnalyser();
+        const analyserRight = this.context.createAnalyser();
+        analyserLeft.fftSize = 256;
+        analyserRight.fftSize = 256;
+        if (!this.meterSink) {
+          this.meterSink = this.context.createGain();
+          this.meterSink.gain.value = 0;
+          this.meterSink.connect(this.master);
+        }
         gain.connect(panner);
         panner.connect(this.master);
-        graph = { gain, panner };
+        panner.connect(splitter);
+        splitter.connect(analyserLeft, 0);
+        splitter.connect(analyserRight, 1);
+        analyserLeft.connect(this.meterSink);
+        analyserRight.connect(this.meterSink);
+        graph = {
+          gain,
+          panner,
+          splitter,
+          analyserLeft,
+          analyserRight,
+        };
         this.graphs.set(track.id, graph);
         gain.gain.value = track.gain * this.audibleFactor(track, anySolo);
         panner.pan.value = track.pan;
@@ -149,6 +190,9 @@ class AudioEngine {
       graph.synth?.dispose();
       graph.gain.disconnect();
       graph.panner.disconnect();
+      graph.splitter?.disconnect();
+      graph.analyserLeft?.disconnect();
+      graph.analyserRight?.disconnect();
       this.graphs.delete(id);
       this.stopSource(id);
     }
@@ -348,6 +392,35 @@ class AudioEngine {
       };
       this.sources.set(track.id, source);
     }
+  }
+
+  getMeterLevels(): Map<string, MeterLevel> {
+    const levels = new Map<string, MeterLevel>();
+    for (const [id, graph] of this.graphs) {
+      if (!graph.analyserLeft || !graph.analyserRight) {
+        continue;
+      }
+      const leftData = new Float32Array(graph.analyserLeft.fftSize);
+      const rightData = new Float32Array(graph.analyserRight.fftSize);
+      graph.analyserLeft.getFloatTimeDomainData(leftData);
+      graph.analyserRight.getFloatTimeDomainData(rightData);
+      levels.set(id, {
+        left: peakDb(leftData),
+        right: peakDb(rightData),
+      });
+    }
+    return levels;
+  }
+
+  getMasterMeter(): MeterLevel {
+    const analyser = getAnalyser();
+    if (!analyser) {
+      return { left: -60, right: -60 };
+    }
+    const data = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(data);
+    const level = peakDb(data);
+    return { left: level, right: level };
   }
 
   private stopSource(trackId: string): void {

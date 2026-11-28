@@ -27,6 +27,7 @@ pnpm tauri dev
 - [音频支持与限制](AUDIO.md)
 - [频谱图实现与精度](SPECTRUM.md)
 - [工程与 MIDI 文件格式](FILE_FORMATS.md)
+- [界面规格](docs/UI-SPEC.md)
 
 ## 常用命令
 

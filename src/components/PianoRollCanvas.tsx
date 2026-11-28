@@ -6,18 +6,12 @@ import { audioEngine } from "../audio/engine";
 import { useSpectrumSettings } from "../spectrum/settingsStore";
 import { useSpectrumData } from "../spectrum/dataStore";
 import type { SpectrumRenderInput } from "../spectrum/types";
-import {
-  MAX_VELOCITY,
-  MIN_VELOCITY,
-  PITCH_COUNT,
-  RULER_HEIGHT,
-} from "../editor/constants";
+import { PITCH_COUNT } from "../editor/constants";
 import {
   clamp,
   clampViewport,
   getGeometry,
   noteRect,
-  tickToX,
   xToTick,
   yToPitch,
   zoomPixelsPerTick,
@@ -110,40 +104,6 @@ function noteHitAt(
   return null;
 }
 
-function velocityHitAt(
-  x: number,
-  y: number,
-  track: Track | undefined,
-  viewport: Viewport,
-  geometry: ReturnType<typeof getGeometry>,
-): Note | null {
-  if (!track || track.kind !== "midi") {
-    return null;
-  }
-
-  if (
-    y < geometry.velocityTop ||
-    y > geometry.velocityTop + geometry.velocityHeight
-  ) {
-    return null;
-  }
-
-  let best: Note | null = null;
-  let bestDistance = 7;
-
-  for (const note of track.notes) {
-    const noteX = tickToX(note.startTick, viewport, geometry);
-    const distance = Math.abs(noteX - x);
-
-    if (distance < bestDistance) {
-      best = note;
-      bestDistance = distance;
-    }
-  }
-
-  return best;
-}
-
 export const PianoRollCanvas = memo(function PianoRollCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -181,7 +141,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
     const currentSnapTicks = (snap?: SnapId): number | null => {
       const ui = useUiStore.getState();
       return snapTicksFor(
-        snap ?? ui.snap,
+        snap ?? ui.rollSnap,
         useProjectStore.getState().project.ppq,
       );
     };
@@ -207,9 +167,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         entry && activeAudio
           ? {
               entry,
-              colormap: settings.colormap,
               opacity: settings.opacity,
-              layer: settings.layer,
               offsetTick: activeAudio.offsetTick ?? 0,
             }
           : null;
@@ -225,7 +183,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         viewport: ui.viewport,
         ghostNotesVisible: ui.ghostNotesVisible,
         playheadTick: ui.playheadTick,
-        snapTicks: snapTicksFor(ui.snap, project.ppq),
+        snapTicks: snapTicksFor(ui.rollSnap, project.ppq),
         loopEnabled: ui.loopEnabled,
         loopStartTick: ui.loopStartTick,
         loopEndTick: ui.loopEndTick,
@@ -310,20 +268,14 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         return;
       }
 
-      if (y < geom.gridTop) {
-        canvas.style.cursor = "pointer";
-        return;
-      }
-
-      if (y >= geom.velocityTop) {
-        canvas.style.cursor = velocityHitAt(x, y, activeTrack(), ui.viewport, geom)
-          ? "ns-resize"
-          : "default";
-        return;
-      }
-
       const hit = noteHitAt(x, y, activeTrack(), ui.viewport, geom);
-      canvas.style.cursor = hit ? (hit.rightEdge ? "col-resize" : "move") : "crosshair";
+      if (ui.activeTool === "scissors") {
+        canvas.style.cursor = hit ? "pointer" : "default";
+      } else if (hit) {
+        canvas.style.cursor = hit.rightEdge ? "col-resize" : "move";
+      } else {
+        canvas.style.cursor = ui.activeTool === "pencil" ? "crosshair" : "default";
+      }
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -360,22 +312,6 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         return;
       }
 
-      if (y < RULER_HEIGHT && x >= geom.gridLeft) {
-        const rawTick = xToTick(x, ui.viewport, geom);
-        const tick = Math.max(0, snapTick(rawTick, currentSnapTicks(), true));
-        gesture = {
-          kind: "loop",
-          startTick: tick,
-          currentTick: tick,
-          startX: x,
-          moved: false,
-        };
-        activePointer = event.pointerId;
-        canvas.setPointerCapture(event.pointerId);
-        updateCursor(x, y);
-        return;
-      }
-
       if (x < geom.gridLeft && y >= geom.gridTop) {
         const pitch = clamp(yToPitch(y, ui.viewport, geom), 0, 127);
         previewPitch(pitch, 100, 180);
@@ -390,24 +326,35 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         return;
       }
 
-      if (y >= geom.velocityTop) {
-        const hit = velocityHitAt(x, y, track, ui.viewport, geom);
+      const hit = noteHitAt(x, y, track, ui.viewport, geom);
 
-        if (hit) {
-          ui.setSelection([hit.id]);
-          gesture = {
-            kind: "velocity",
-            noteId: hit.id,
-            velocity: hit.velocity,
-          };
-          activePointer = event.pointerId;
-          canvas.setPointerCapture(event.pointerId);
-          updateCursor(x, y);
+      if (hit && ui.activeTool === "scissors") {
+        const rawTick = Math.round(xToTick(x, ui.viewport, geom));
+        const snap = currentSnapTicks();
+        const splitTick = Math.max(
+          hit.note.startTick + 1,
+          Math.min(
+            hit.note.startTick + hit.note.durationTick - 1,
+            event.altKey || !snap
+              ? rawTick
+              : Math.round(rawTick / snap) * snap,
+          ),
+        );
+        const firstDuration = splitTick - hit.note.startTick;
+        const secondDuration = hit.note.durationTick - firstDuration;
+        if (secondDuration >= 1) {
+          useProjectStore.getState().updateNotes(track.id, [
+            { id: hit.note.id, patch: { durationTick: firstDuration } },
+          ]);
+          useProjectStore.getState().addNotes(track.id, [{
+            ...hit.note,
+            id: createNoteId(),
+            startTick: splitTick,
+            durationTick: secondDuration,
+          }]);
         }
         return;
       }
-
-      const hit = noteHitAt(x, y, track, ui.viewport, geom);
 
       if (hit) {
         const selected = new Set(ui.selectedNoteIds);
@@ -456,7 +403,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         return;
       }
 
-      if (event.shiftKey) {
+      if (ui.activeTool === "select") {
         gesture = {
           kind: "marquee",
           startX: x,
@@ -630,23 +577,6 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         return;
       }
 
-      if (gesture.kind === "velocity") {
-        const maxBarHeight = Math.max(4, geom.velocityHeight - 18);
-        const baseY = geom.velocityTop + geom.velocityHeight - 9;
-        const velocity = clamp(
-          Math.round(
-            MIN_VELOCITY +
-              ((baseY - y) / maxBarHeight) *
-                (MAX_VELOCITY - MIN_VELOCITY),
-          ),
-          MIN_VELOCITY,
-          MAX_VELOCITY,
-        );
-        gesture.velocity = velocity;
-        scheduleDraw();
-        return;
-      }
-
       if (gesture.kind === "marquee") {
         gesture.currentX = x;
         gesture.currentY = y;
@@ -760,13 +690,6 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
             patch: { durationTick: current.durationTick },
           },
         ]);
-      } else if (current.kind === "velocity") {
-        useProjectStore.getState().updateNotes(track.id, [
-          {
-            id: current.noteId,
-            patch: { velocity: current.velocity },
-          },
-        ]);
       } else if (current.kind === "marquee") {
         const rect = {
           x: Math.min(current.startX, current.currentX),
@@ -836,15 +759,6 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       const project = useProjectStore.getState().project;
       const track = getTrack(project, ui.selectedTrackId);
       const geom = geometry();
-
-      if (x >= geom.gridLeft && y < geom.gridTop) {
-        const tick = Math.max(
-          0,
-          Math.round(xToTick(x, ui.viewport, geom)),
-        );
-        ui.openTempoMenu(tick, event.clientX, event.clientY);
-        return;
-      }
 
       const hit = noteHitAt(x, y, track, ui.viewport, geom);
 
