@@ -21,6 +21,29 @@ export function App() {
 
   useEffect(() => setupAudioDrop(), []);
   useEffect(() => startMeterLoop(), []);
+  useEffect(() => {
+    const allowTextTarget = (target: EventTarget | null) =>
+      target instanceof Element &&
+      Boolean(target.closest("input, textarea, [contenteditable='true']"));
+
+    const onSelectStart = (event: Event) => {
+      if (!allowTextTarget(event.target)) {
+        event.preventDefault();
+      }
+    };
+    const onDragStart = (event: Event) => {
+      if (!allowTextTarget(event.target)) {
+        event.preventDefault();
+      }
+    };
+
+    document.addEventListener("selectstart", onSelectStart);
+    document.addEventListener("dragstart", onDragStart);
+    return () => {
+      document.removeEventListener("selectstart", onSelectStart);
+      document.removeEventListener("dragstart", onDragStart);
+    };
+  }, []);
 
   const onSplitterDown = (event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();

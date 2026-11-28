@@ -15,7 +15,6 @@ import {
   xToTick,
   yToPitch,
   zoomPixelsPerTick,
-  zoomRowHeight,
 } from "../editor/geometry";
 import type { Gesture } from "../editor/gestures";
 import {
@@ -726,29 +725,40 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       const { x, y } = getPoint(event);
       const ui = useUiStore.getState();
       const geom = geometry();
-      const factor = Math.exp(-event.deltaY * 0.0015);
-      const anchorX = Math.max(geom.gridLeft, x);
-      const anchorY = Math.min(
-        geom.gridTop + geom.gridHeight,
-        Math.max(geom.gridTop, y),
-      );
 
-      const next =
-        event.ctrlKey || event.metaKey
-          ? zoomPixelsPerTick(
-              ui.viewport,
-              ui.viewport.pixelsPerTick * factor,
-              anchorX,
-              geom,
-            )
-          : zoomRowHeight(
-              ui.viewport,
-              ui.viewport.rowHeight * factor,
-              anchorY,
-              geom,
-            );
-
-      ui.setViewport(clampViewport(next, geom));
+      if (event.ctrlKey || event.metaKey) {
+        const factor = Math.exp(-event.deltaY * 0.0015);
+        const anchorX = Math.max(geom.gridLeft, x);
+        const next = zoomPixelsPerTick(
+          ui.viewport,
+          ui.viewport.pixelsPerTick * factor,
+          anchorX,
+          geom,
+        );
+        ui.setViewport(clampViewport(next, geom));
+      } else if (event.shiftKey) {
+        ui.setViewport(
+          clampViewport(
+            {
+              ...ui.viewport,
+              scrollX:
+                ui.viewport.scrollX +
+                (event.deltaY || event.deltaX) / ui.viewport.pixelsPerTick,
+            },
+            geom,
+          ),
+        );
+      } else {
+        ui.setViewport(
+          clampViewport(
+            {
+              ...ui.viewport,
+              scrollY: ui.viewport.scrollY + event.deltaY,
+            },
+            geom,
+          ),
+        );
+      }
       updateCursor(x, y);
     };
 

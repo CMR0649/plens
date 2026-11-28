@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Minus, MoveVertical, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { useSpectrumData } from "../spectrum/dataStore";
@@ -107,13 +107,6 @@ export function BottomBar() {
       scrollX: Math.max(0, viewport.scrollX),
     });
   };
-  const zoomVertical = (delta: number) => {
-    setViewport({
-      ...viewport,
-      rowHeight: Math.min(48, Math.max(8, viewport.rowHeight + delta)),
-    });
-  };
-
   const progress = importStatus?.percent ?? spectrumStatus?.percent ?? null;
   const statusLabel = errorMessage
     ? errorMessage
@@ -182,9 +175,6 @@ export function BottomBar() {
         </button>
         <button className="bottom-zoom__button" aria-label="水平放大" onClick={() => zoomHorizontal(1.25)}>
           <Plus size={13} />
-        </button>
-        <button className="bottom-zoom__button" aria-label="垂直放大" onClick={() => zoomVertical(2)}>
-          <MoveVertical size={13} />
         </button>
       </div>
     </footer>

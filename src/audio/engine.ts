@@ -1,7 +1,7 @@
 import type { Project, Track } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
-import { secondsToTick, tickToSeconds, ticksPerBeat } from "../editor/time";
+import { secondsToTick, tickToSeconds, ticksPerBar, ticksPerBeat } from "../editor/time";
 import { getAnalyser, getAudioContext, getCachedAudioBuffer, getMasterGain } from "./audioContext";
 import { MidiSynth } from "./midiSynth";
 
@@ -79,6 +79,7 @@ class AudioEngine {
   private rafId: number | null = null;
   private restartTimer: number | null = null;
   private playing = false;
+  private starting = false;
   private startSeconds = 0;
   private startContextTime = 0;
 
@@ -235,6 +236,13 @@ class AudioEngine {
 
   private currentPosition(now = this.context?.currentTime ?? 0): number {
     return this.timelineAt(now).tick;
+  }
+
+  private timelineEndTick(project: Project): number {
+    const end = this.projectEndTick(project);
+    return end > 0
+      ? end
+      : ticksPerBar(project.ppq, project.timeSignature);
   }
 
   private projectEndTick(project: Project): number {
@@ -498,7 +506,7 @@ class AudioEngine {
     const loopEnd = ui.loopEndTick;
     const loopLen = loopEnd - loopStart;
     const regionStart = looping ? loopStart : 0;
-    const regionEnd = looping ? loopEnd : this.projectEndTick(project);
+    const regionEnd = looping ? loopEnd : this.timelineEndTick(project);
     const firstBeat = Math.ceil(regionStart / beatTicks) * beatTicks;
     const options: OccurrenceOptions = {
       continuousTick,
@@ -676,9 +684,9 @@ class AudioEngine {
     ui.setPlayheadTick(position);
 
     if (!(ui.loopEnabled && ui.loopEndTick > ui.loopStartTick)) {
-      const end = this.projectEndTick(useProjectStore.getState().project);
+      const end = this.timelineEndTick(useProjectStore.getState().project);
 
-      if (end > 0 && position >= end) {
+      if (position >= end) {
         this.pause();
         ui.setPlayheadTick(end);
         return;
@@ -689,11 +697,46 @@ class AudioEngine {
   };
 
   play(): void {
-    if (this.playing) {
+    if (this.playing || this.starting) {
       return;
     }
 
     if (!this.ensureContext() || !this.context || !this.master) {
+      return;
+    }
+
+    const context = this.context;
+
+    if (context.state === "suspended" || context.state === "interrupted") {
+      this.starting = true;
+      void context
+        .resume()
+        .then(() => {
+          this.starting = false;
+          if (context.state !== "running") {
+            useUiStore
+              .getState()
+              .setErrorMessage("音频上下文无法启动，请检查系统音频设备");
+            return;
+          }
+          this.beginPlayback();
+        })
+        .catch((error: unknown) => {
+          this.starting = false;
+          useUiStore
+            .getState()
+            .setErrorMessage(
+              `音频上下文启动失败：${error instanceof Error ? error.message : String(error)}`,
+            );
+        });
+      return;
+    }
+
+    this.beginPlayback();
+  }
+
+  private beginPlayback(): void {
+    if (this.playing || !this.context) {
       return;
     }
 
@@ -712,11 +755,7 @@ class AudioEngine {
         position = ui.loopStartTick;
       }
     } else {
-      const end = this.projectEndTick(project);
-
-      if (end <= 0) {
-        return;
-      }
+      const end = this.timelineEndTick(project);
 
       if (position >= end) {
         position = 0;

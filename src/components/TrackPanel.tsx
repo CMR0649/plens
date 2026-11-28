@@ -6,6 +6,7 @@ import type { WaveformPeak } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { openAudioFilesDialog } from "../audio/importAudio";
+import { audioEngine } from "../audio/engine";
 import { dbToGain, formatDb, formatPan, gainToDb } from "../audio/levels";
 import { resolveCssColor } from "../editor/theme";
 import { secondsToTick, tempoAtTick, ticksPerBar, ticksPerBeat } from "../editor/time";
@@ -361,9 +362,26 @@ function TrackRow({
   const setGain = useProjectStore((state) => state.setTrackGain);
   const setPan = useProjectStore((state) => state.setTrackPan);
 
+  const clearLoopOnDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    const target = event.target as Element;
+    if (
+      target.closest(
+        "input, label, .track-mix, .track-buttons, .level-meter",
+      )
+    ) {
+      return;
+    }
+    if (!useUiStore.getState().loopEnabled) {
+      return;
+    }
+    audioEngine.setLoopEnabled(false);
+    useUiStore.getState().setStatusMessage("已取消循环区间");
+  };
+
   return (
     <div
       className={selected ? "track-row track-row--selected" : "track-row"}
+      onDoubleClick={clearLoopOnDoubleClick}
       onContextMenu={(event) => {
         event.preventDefault();
         onMenu(track, event.clientX, event.clientY);
