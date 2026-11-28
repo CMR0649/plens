@@ -33,26 +33,11 @@
   letter-spacing: 0.04em;
 }
 
-.transport-bar__brand-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.2;
-}
-
 .transport-bar__name {
   color: var(--color-text);
   font-size: var(--text-lg);
   font-weight: 600;
   letter-spacing: 0.01em;
-}
-
-.transport-bar__subtitle {
-  overflow: hidden;
-  color: var(--color-text-dim);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.12em;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -89,13 +74,15 @@
   height: 16px;
 }
 
-.transport-button:hover {
+.transport-button:hover,
+.transport-button[data-hovered] {
   border-color: var(--color-border);
   background: var(--color-panel-3);
   color: var(--color-text);
 }
 
-.transport-button:active {
+.transport-button:active,
+.transport-button[data-pressed] {
   background: var(--color-panel-2);
 }
 
@@ -105,7 +92,8 @@
   color: var(--color-accent);
 }
 
-.transport-button--primary:hover {
+.transport-button--primary:hover,
+.transport-button--primary[data-hovered] {
   border-color: var(--color-accent);
   background: var(--color-accent-soft-strong);
   color: var(--color-accent);
@@ -144,7 +132,7 @@
   align-items: center;
   gap: 14px;
   min-width: 0;
-  max-width: 320px;
+  max-width: 360px;
   padding: 5px 14px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -183,36 +171,17 @@
 }
 
 .transport-time__divider {
-  width: 1px;
-  height: 24px;
-  background: var(--color-border);
-}
-
-.transport-bar__meta {
-  display: flex;
   flex: 0 0 auto;
-  align-items: center;
-  margin-left: auto;
-}
-
-.transport-bar__stage {
-  padding: 4px 9px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  color: var(--color-text-dim);
-  font-size: var(--text-2xs);
-  letter-spacing: 0.06em;
-  white-space: nowrap;
+  width: 1px;
+  min-height: 24px;
+  border: 0;
+  background: var(--color-border);
 }
 
 @media (max-width: 1180px) {
   .transport-bar {
     gap: 12px;
     padding: 0 12px;
-  }
-
-  .transport-bar__subtitle {
-    display: none;
   }
 
   .transport-time {

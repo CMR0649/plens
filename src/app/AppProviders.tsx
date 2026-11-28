@@ -1,8 +1,8 @@
 import { createContext, useContext, type PropsWithChildren } from "react";
+import { I18nProvider } from "react-aria-components";
 
 interface AppContextValue {
   theme: "dark";
-  stage: 1;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -10,12 +10,12 @@ const AppContext = createContext<AppContextValue | null>(null);
 /**
  * 全局 Provider。
  *
- * 阶段 1 只提供主题与阶段信息；后续的播放、选择、快捷键等上下文从这里接入。
+ * 阶段 1 只提供主题信息；后续的播放、选择、快捷键等上下文从这里接入。
  */
 export function AppProviders({ children }: PropsWithChildren) {
   return (
-    <AppContext.Provider value={{ theme: "dark", stage: 1 }}>
-      {children}
+    <AppContext.Provider value={{ theme: "dark" }}>
+      <I18nProvider locale="zh-CN">{children}</I18nProvider>
     </AppContext.Provider>
   );
 }

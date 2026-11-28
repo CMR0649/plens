@@ -1,51 +1,53 @@
+import {
+  Button,
+  Disclosure,
+  DisclosurePanel,
+  Tooltip,
+  TooltipTrigger,
+} from "react-aria-components";
+import { ChevronDown, ChevronUp, Piano } from "lucide-react";
+import { useUiStore } from "../state/uiStore";
 import "./PianoRoll.css";
 
-function PianoIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <rect
-        x="3.25"
-        y="5.25"
-        width="17.5"
-        height="13.5"
-        rx="1.75"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-      <path
-        d="M8.2 5.5v7.2M12 5.5v7.2M15.8 5.5v7.2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.2"
-      />
-      <path
-        d="M6.3 5.5h1.7v4.4H6.3zM10.1 5.5h1.7v4.4h-1.7zM13.9 5.5h1.7v4.4h-1.7zM17.7 5.5h1.7v4.4h-1.7z"
-        fill="currentColor"
-      />
-      <path
-        d="M3.5 12.7h17"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1"
-        opacity="0.55"
-      />
-    </svg>
-  );
-}
-
 export function PianoRoll() {
+  const collapsed = useUiStore((state) => state.pianoRollCollapsed);
+  const setCollapsed = useUiStore((state) => state.setPianoRollCollapsed);
+
   return (
-    <section className="piano-roll" aria-label="钢琴卷帘">
+    <Disclosure
+      className={({ isExpanded }) =>
+        isExpanded ? "piano-roll" : "piano-roll piano-roll--collapsed"
+      }
+      isExpanded={!collapsed}
+      onExpandedChange={(isExpanded) => setCollapsed(!isExpanded)}
+    >
       <div className="panel-header piano-roll__header">
         <span className="panel-header__title">钢琴卷帘</span>
-        <span className="piano-roll__status">空白工程</span>
+        <div className="piano-roll__header-actions">
+          <span className="piano-roll__status">空白工程</span>
+          <TooltipTrigger delay={400}>
+            <Button
+              slot="trigger"
+              className="panel-toggle"
+              aria-label={collapsed ? "展开钢琴卷帘" : "收起钢琴卷帘"}
+            >
+              {collapsed ? (
+                <ChevronUp size={15} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={15} aria-hidden="true" />
+              )}
+            </Button>
+            <Tooltip className="app-tooltip" placement="bottom">
+              {collapsed ? "展开钢琴卷帘" : "收起钢琴卷帘"}
+            </Tooltip>
+          </TooltipTrigger>
+        </div>
       </div>
 
-      <div className="piano-roll__surface">
+      <DisclosurePanel className="piano-roll__surface">
         <div className="piano-roll__empty">
           <span className="piano-roll__icon" aria-hidden="true">
-            <PianoIcon />
+            <Piano size={26} strokeWidth={1.6} />
           </span>
           <span className="piano-roll__eyebrow">阶段 2 实现</span>
           <h1 className="piano-roll__title">钢琴卷帘</h1>
@@ -53,7 +55,7 @@ export function PianoRoll() {
             音符编辑、走带定位与网格缩放将在这里呈现。
           </p>
         </div>
-      </div>
-    </section>
+      </DisclosurePanel>
+    </Disclosure>
   );
 }

@@ -54,9 +54,10 @@
   /* 尺寸 */
   --transport-height: 64px;
   --status-height: 30px;
-  --track-panel-width: 252px;
+  --arrangement-header-width: 216px;
   --inspector-width: 288px;
   --panel-header-height: 44px;
+  --track-row-min-height: 52px;
 
   /* 圆角、阴影与动效 */
   --radius-sm: 4px;

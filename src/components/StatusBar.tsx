@@ -1,3 +1,4 @@
+import { Separator } from "react-aria-components";
 import { useUiStore } from "../state/uiStore";
 import "./StatusBar.css";
 
@@ -12,7 +13,10 @@ export function StatusBar() {
       <div className="status-bar__group">
         <span className="status-bar__dot" aria-hidden="true" />
         <span className="status-bar__message">{statusMessage}</span>
-        <span className="status-bar__divider" aria-hidden="true" />
+        <Separator
+          orientation="vertical"
+          className="status-bar__divider"
+        />
         <span className="status-bar__error-label">错误</span>
         <span
           className="status-bar__error"

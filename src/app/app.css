@@ -10,13 +10,22 @@
 
 .app-workspace {
   display: grid;
-  grid-template-columns:
-    var(--track-panel-width)
-    minmax(0, 1fr)
-    var(--inspector-width);
+  grid-template-columns: minmax(0, 1fr) var(--inspector-width);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+
+.app-stage {
+  display: grid;
+  grid-template-rows: clamp(208px, 30vh, 280px) minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-stage[data-piano-roll-collapsed="true"] {
+  grid-template-rows: minmax(0, 1fr) var(--panel-header-height);
 }
 
 .panel-header {
@@ -38,7 +47,7 @@
 
 @media (max-width: 1180px) {
   :root {
-    --track-panel-width: 224px;
     --inspector-width: 260px;
+    --arrangement-header-width: 200px;
   }
 }

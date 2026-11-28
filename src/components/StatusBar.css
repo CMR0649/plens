@@ -43,6 +43,7 @@
   flex: 0 0 auto;
   width: 1px;
   height: 11px;
+  border: 0;
   background: var(--color-border-strong);
 }
 
