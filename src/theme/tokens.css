@@ -1,0 +1,68 @@
+:root {
+  color-scheme: dark;
+
+  /* 基础色板 */
+  --color-bg: #17181c;
+  --color-bg-deep: #131418;
+  --color-panel: #212329;
+  --color-panel-2: #262930;
+  --color-panel-3: #2c2f37;
+  --color-border: #33363e;
+  --color-border-strong: #454953;
+
+  /* 文本 */
+  --color-text: #d6d9e0;
+  --color-text-dim: #9196a1;
+  --color-text-faint: #707580;
+
+  /* 强调与语义色 */
+  --color-accent: #37c8c0;
+  --color-accent-dim: #2a9a94;
+  --color-accent-soft: rgba(55, 200, 192, 0.12);
+  --color-accent-soft-strong: rgba(55, 200, 192, 0.2);
+  --color-danger: #e97078;
+  --color-danger-soft: rgba(233, 112, 120, 0.12);
+  --color-note-fill: #4a8fcc;
+
+  /* 图表与辅助表面 */
+  --color-grid: #24262c;
+  --color-grid-strong: #2c2f36;
+  --color-highlight: rgba(255, 255, 255, 0.04);
+  --color-scrim: rgba(15, 16, 19, 0.72);
+  --color-shadow: rgba(0, 0, 0, 0.45);
+  --color-transparent: transparent;
+
+  /* 轨道色（阶段 1 以主题 token 作为默认值） */
+  --color-track-1: var(--color-accent);
+  --color-track-2: var(--color-note-fill);
+  --color-track-3: var(--color-danger);
+
+  /* 字体 */
+  --font-sans: "Inter", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas,
+    monospace;
+
+  /* 字号与行高 */
+  --text-2xs: 9px;
+  --text-xs: 10px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 20px;
+
+  /* 尺寸 */
+  --transport-height: 64px;
+  --status-height: 30px;
+  --arrangement-header-width: 216px;
+  --inspector-width: 288px;
+  --panel-header-height: 44px;
+  --track-row-min-height: 58px;
+
+  /* 圆角、阴影与动效 */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --shadow-panel: 0 18px 48px var(--color-shadow);
+  --transition-fast: 120ms ease;
+}

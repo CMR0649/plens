@@ -1,0 +1,132 @@
+.piano-roll {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.piano-roll--collapsed .piano-roll__header {
+  border-bottom: 0;
+}
+
+.piano-roll__header {
+  gap: 12px;
+  background: var(--color-panel);
+}
+
+.piano-roll__identity {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.piano-roll__track {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.piano-roll__tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.piano-roll__surface {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.piano-roll__surface[hidden] {
+  display: none;
+}
+
+.piano-roll-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.panel-toggle,
+.tool-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-deep);
+  color: var(--color-text-dim);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.panel-toggle {
+  width: 28px;
+}
+
+.tool-button {
+  width: 28px;
+}
+
+.tool-button--text {
+  width: auto;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.02em;
+}
+
+.panel-toggle:hover,
+.panel-toggle[data-hovered],
+.tool-button:hover,
+.tool-button[data-hovered] {
+  border-color: var(--color-border-strong);
+  background: var(--color-panel-3);
+  color: var(--color-text);
+}
+
+.tool-button--active {
+  border-color: var(--color-accent-dim);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.tool-button[data-disabled],
+.panel-toggle[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.snap-select .compact-select__trigger {
+  height: 28px;
+  min-width: 62px;
+}
+
+@media (max-width: 1180px) {
+  .piano-roll__track {
+    display: none;
+  }
+
+  .tool-button--text {
+    padding: 0 6px;
+  }
+}

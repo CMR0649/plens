@@ -1,0 +1,117 @@
+.inspector {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--color-panel);
+  border-left: 1px solid var(--color-border);
+}
+
+.inspector__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.inspector__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inspector-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inspector-field__label {
+  color: var(--color-text-dim);
+  font-size: var(--text-xs);
+}
+
+.inspector-field__input {
+  width: 96px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-deep);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.inspector-field__input:focus {
+  border-color: var(--color-accent-dim);
+}
+
+.inspector-field__input::-webkit-inner-spin-button {
+  opacity: 0.55;
+}
+
+.inspector__count {
+  color: var(--color-text-dim);
+  font-size: var(--text-xs);
+}
+
+.inspector__empty {
+  display: grid;
+  flex: 1 1 auto;
+  place-items: center;
+  min-height: 120px;
+  color: var(--color-text-faint);
+}
+
+.inspector__audio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inspector__audio-title {
+  overflow: hidden;
+  margin-bottom: 4px;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-text-dim);
+  font-size: var(--text-xs);
+}
+
+.inspector__meta > span:last-child {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.inspector-field--disabled {
+  margin-top: 6px;
+}
+
+.inspector-field__input:disabled {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.inspector__notice {
+  margin: 0;
+  color: var(--color-text-dim);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+}
