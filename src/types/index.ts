@@ -1,4 +1,12 @@
-export type { Note, Project, TimeSignature, Track, TrackKind } from "./project";
+export type {
+  AudioAssetInfo,
+  Note,
+  Project,
+  TimeSignature,
+  Track,
+  TrackKind,
+  WaveformPeak,
+} from "./project";
 
 export type TimeDisplayMode = "bars" | "time";
 

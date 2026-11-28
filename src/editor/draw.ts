@@ -27,6 +27,9 @@ interface DrawPianoRollOptions {
   ghostNotesVisible: boolean;
   playheadTick: number;
   snapTicks: number | null;
+  loopEnabled: boolean;
+  loopStartTick: number;
+  loopEndTick: number;
   palette: CanvasPalette;
   gesture: Gesture;
 }
@@ -414,6 +417,38 @@ function drawRuler(
 
   fillRect(ctx, 0, 0, geometry.gridLeft, geometry.gridTop, palette.panel);
 
+  const loopGesture = options.gesture?.kind === "loop" ? options.gesture : null;
+  const loopStart = loopGesture
+    ? Math.min(loopGesture.startTick, loopGesture.currentTick)
+    : options.loopStartTick;
+  const loopEnd = loopGesture
+    ? Math.max(loopGesture.startTick, loopGesture.currentTick)
+    : options.loopEndTick;
+  const looping = loopGesture ? loopGesture.moved : options.loopEnabled;
+
+  if (loopEnd > loopStart) {
+    const x1 = Math.max(geometry.gridLeft, tickToX(loopStart, viewport, geometry));
+    const x2 = Math.min(
+      geometry.gridLeft + geometry.gridWidth,
+      tickToX(loopEnd, viewport, geometry),
+    );
+
+    if (x2 > x1) {
+      ctx.fillStyle = palette.accentSoft;
+      ctx.fillRect(x1, 0, x2 - x1, geometry.gridTop);
+      fillRect(
+        ctx,
+        x1,
+        0,
+        x2 - x1,
+        2,
+        looping ? palette.accent : palette.accentDim,
+      );
+      fillRect(ctx, x1, 0, 1, geometry.gridTop, palette.accentDim);
+      fillRect(ctx, x2 - 1, 0, 1, geometry.gridTop, palette.accentDim);
+    }
+  }
+
   if (playheadX !== null) {
     ctx.fillStyle = palette.accent;
     ctx.beginPath();
@@ -653,6 +688,23 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
   drawGhostNotes(ctx, options, geometry);
   drawActiveNotes(ctx, options, geometry);
   drawMarquee(ctx, gesture, palette);
+
+  const loopGesture = gesture?.kind === "loop" ? gesture : null;
+  const loopStart = loopGesture
+    ? Math.min(loopGesture.startTick, loopGesture.currentTick)
+    : options.loopStartTick;
+  const loopEnd = loopGesture
+    ? Math.max(loopGesture.startTick, loopGesture.currentTick)
+    : options.loopEndTick;
+
+  if (loopEnd > loopStart) {
+    const x1 = tickToX(loopStart, viewport, geometry);
+    const x2 = tickToX(loopEnd, viewport, geometry);
+    ctx.globalAlpha = loopGesture ? 0.75 : 0.42;
+    fillRect(ctx, x1, geometry.gridTop, 1, geometry.gridHeight, palette.accentDim);
+    fillRect(ctx, x2, geometry.gridTop, 1, geometry.gridHeight, palette.accentDim);
+    ctx.globalAlpha = 1;
+  }
 
   if (playheadX !== null) {
     fillRect(

@@ -1,9 +1,12 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Button } from "react-aria-components";
+import { Upload } from "lucide-react";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import type { Note, Track } from "../types";
 import { resolveCssColor } from "../editor/theme";
+import { openAudioFilesDialog } from "../audio/importAudio";
+import type { WaveformPeak } from "../types";
 import "./TrackPanel.css";
 
 const PREVIEW_BARS = 8;
@@ -83,55 +86,71 @@ function MiniMidiPreview({
   return <canvas ref={canvasRef} className="track-mini" />;
 }
 
-const WAVEFORM_SAMPLES = Array.from({ length: 120 }, (_, index) => {
-  const x = index / 119;
-  const envelope = 0.3 + 0.7 * Math.sin(Math.PI * x);
-  const sample = Math.abs(
-    Math.sin(x * 57.3) * 0.5 +
-      Math.sin(x * 23.1) * 0.3 +
-      Math.sin(x * 101.7) * 0.2,
-  );
+function AudioWaveformPreview({
+  peaks,
+  color,
+}: {
+  peaks: WaveformPeak[];
+  color: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  return 0.08 + sample * envelope * 0.92;
-});
+  useEffect(() => {
+    const canvas = canvasRef.current;
 
-const WAVEFORM_PATH = [
-  "M 0 24",
-  ...WAVEFORM_SAMPLES.map(
-    (sample, index) =>
-      `L ${((index / (WAVEFORM_SAMPLES.length - 1)) * 1000).toFixed(1)} ${(24 - sample * 21).toFixed(1)}`,
-  ),
-  "L 1000 24",
-  ...[...WAVEFORM_SAMPLES].reverse().map(
-    (sample, index) =>
-      `L ${(((WAVEFORM_SAMPLES.length - 1 - index) / (WAVEFORM_SAMPLES.length - 1)) * 1000).toFixed(1)} ${(24 + sample * 21).toFixed(1)}`,
-  ),
-  "Z",
-].join(" ");
+    if (!canvas) {
+      return;
+    }
 
-function AudioPreview() {
-  return (
-    <div className="track-clip track-clip--audio" aria-hidden="true">
-      <svg
-        className="track-waveform"
-        viewBox="0 0 1000 48"
-        preserveAspectRatio="none"
-      >
-        <line
-          className="track-waveform__center"
-          x1="0"
-          y1="24"
-          x2="1000"
-          y2="24"
-        />
-        <path
-          className="track-waveform__fill"
-          d={WAVEFORM_PATH}
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-    </div>
-  );
+    const context = canvas.getContext("2d");
+
+    if (!context) {
+      return;
+    }
+
+    const draw = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
+
+      if (peaks.length === 0) {
+        return;
+      }
+
+      const resolved = resolveCssColor(color);
+      const center = height / 2;
+      context.strokeStyle = resolved;
+      context.globalAlpha = 0.8;
+      context.lineWidth = 1;
+
+      for (let index = 0; index < peaks.length; index += 1) {
+        const x = (index / Math.max(1, peaks.length - 1)) * width;
+        const peak = peaks[index];
+        const top = center + peak.max * center * 0.9;
+        const bottom = center + peak.min * center * 0.9;
+        context.beginPath();
+        context.moveTo(x, Math.min(top, bottom));
+        context.lineTo(x, Math.max(top, bottom));
+        context.stroke();
+      }
+
+      context.globalAlpha = 1;
+    };
+
+    const observer = new ResizeObserver(draw);
+    observer.observe(canvas);
+    draw();
+
+    return () => observer.disconnect();
+  }, [peaks, color]);
+
+  return <canvas ref={canvasRef} className="track-waveform" />;
 }
 
 function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
@@ -139,52 +158,93 @@ function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
   const setSelectedTrack = useUiStore((state) => state.setSelectedTrack);
   const toggleMute = useProjectStore((state) => state.toggleTrackMute);
   const toggleSolo = useProjectStore((state) => state.toggleTrackSolo);
+  const setTrackGain = useProjectStore((state) => state.setTrackGain);
+  const setTrackPan = useProjectStore((state) => state.setTrackPan);
   const isActive = selectedTrackId === track.id;
   const laneStyle = { "--track-color": track.color } as CSSProperties;
 
   return (
     <article className={isActive ? "track-row track-row--active" : "track-row"}>
       <div className="track-row__header">
-        <Button
-          className="track-row__select"
-          aria-label={track.name}
-          aria-current={isActive ? "true" : undefined}
-          onPress={() => setSelectedTrack(track.id)}
-        >
-          <span
-            className="track-row__color"
-            style={{ backgroundColor: track.color }}
-            aria-hidden="true"
-          />
-          <span className="track-row__info">
-            <span className="track-row__name">{track.name}</span>
-            <span className="track-row__kind">
-              {track.kind === "midi" ? "MIDI" : "音频"}
+        <div className="track-row__top">
+          <Button
+            className="track-row__select"
+            aria-label={track.name}
+            aria-current={isActive ? "true" : undefined}
+            onPress={() => setSelectedTrack(track.id)}
+          >
+            <span
+              className="track-row__color"
+              style={{ backgroundColor: track.color }}
+              aria-hidden="true"
+            />
+            <span className="track-row__info">
+              <span className="track-row__name">{track.name}</span>
+              <span className="track-row__kind">
+                {track.kind === "midi" ? "MIDI" : "音频 · 原速"}
+              </span>
             </span>
-          </span>
-        </Button>
+          </Button>
 
-        <div className="track-row__toggles">
-          <Button
-            className={
-              track.mute ? "track-toggle track-toggle--active" : "track-toggle"
-            }
-            aria-label={`静音 ${track.name}`}
-            aria-pressed={track.mute}
-            onPress={() => toggleMute(track.id)}
-          >
-            M
-          </Button>
-          <Button
-            className={
-              track.solo ? "track-toggle track-toggle--active" : "track-toggle"
-            }
-            aria-label={`独奏 ${track.name}`}
-            aria-pressed={track.solo}
-            onPress={() => toggleSolo(track.id)}
-          >
-            S
-          </Button>
+          <div className="track-row__toggles">
+            <Button
+              className={
+                track.mute
+                  ? "track-toggle track-toggle--active"
+                  : "track-toggle"
+              }
+              aria-label={`静音 ${track.name}`}
+              aria-pressed={track.mute}
+              onPress={() => toggleMute(track.id)}
+            >
+              M
+            </Button>
+            <Button
+              className={
+                track.solo
+                  ? "track-toggle track-toggle--active"
+                  : "track-toggle"
+              }
+              aria-label={`独奏 ${track.name}`}
+              aria-pressed={track.solo}
+              onPress={() => toggleSolo(track.id)}
+            >
+              S
+            </Button>
+          </div>
+        </div>
+
+        <div className="track-row__mix">
+          <label className="track-mix">
+            <span>V</span>
+            <input
+              className="track-slider"
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={track.gain}
+              aria-label={`音量 ${track.name}`}
+              onChange={(event) =>
+                setTrackGain(track.id, Number(event.currentTarget.value))
+              }
+            />
+          </label>
+          <label className="track-mix">
+            <span>P</span>
+            <input
+              className="track-slider"
+              type="range"
+              min={-1}
+              max={1}
+              step={0.01}
+              value={track.pan}
+              aria-label={`声像 ${track.name}`}
+              onChange={(event) =>
+                setTrackPan(track.id, Number(event.currentTarget.value))
+              }
+            />
+          </label>
         </div>
       </div>
 
@@ -193,9 +253,14 @@ function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
           <div className="track-clip track-clip--midi">
             <MiniMidiPreview notes={track.notes} color={track.color} ppq={ppq} />
           </div>
-        ) : (
-          <AudioPreview />
-        )}
+        ) : track.audio ? (
+          <div className="track-clip track-clip--audio">
+            <AudioWaveformPreview
+              peaks={track.audio.peaks}
+              color={track.color}
+            />
+          </div>
+        ) : null}
       </div>
     </article>
   );
@@ -210,6 +275,15 @@ export function TrackPanel() {
         <div className="track-panel__corner">
           <span className="panel-header__title">音轨</span>
           <span className="track-panel__count">{project.tracks.length}</span>
+          <Button
+            className="track-import-button"
+            aria-label="导入音频"
+            onPress={() => {
+              void openAudioFilesDialog();
+            }}
+          >
+            <Upload size={14} strokeWidth={1.8} />
+          </Button>
         </div>
         <div className="track-panel__ruler" aria-hidden="true">
           {Array.from({ length: PREVIEW_BARS }, (_, index) => (

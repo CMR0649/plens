@@ -4,12 +4,25 @@ import { App } from "./app/App";
 import { AppProviders } from "./app/AppProviders";
 import { useProjectStore } from "./state/projectStore";
 import { useUiStore } from "./state/uiStore";
+import { audioEngine } from "./audio/engine";
+import {
+  cacheAudioBuffer,
+  getAnalyser,
+  getAudioContext,
+} from "./audio/audioContext";
 import "./theme/tokens.css";
 import "./app/global.css";
 
 if (import.meta.env.DEV) {
   Object.assign(window, {
-    __PITCHLENS_DEV__: { useProjectStore, useUiStore },
+    __PITCHLENS_DEV__: {
+      useProjectStore,
+      useUiStore,
+      audioEngine,
+      cacheAudioBuffer,
+      getAudioContext,
+      getAnalyser,
+    },
   });
 }
 

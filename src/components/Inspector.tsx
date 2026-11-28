@@ -80,6 +80,16 @@ export function Inspector() {
     selectedNoteIds.length === 1 && track?.kind === "midi"
       ? track.notes.find((note) => note.id === selectedNoteIds[0])
       : undefined;
+  const audio = track?.kind === "audio" ? track.audio : undefined;
+  const formatLabel =
+    audio?.format === "wave" ? "WAV" : audio?.format.toUpperCase() ?? "";
+  const duration = audio
+    ? audio.durationSeconds >= 60
+      ? `${Math.floor(audio.durationSeconds / 60)}:${String(
+          Math.floor(audio.durationSeconds % 60),
+        ).padStart(2, "0")}`
+      : `${audio.durationSeconds.toFixed(1)}s`
+    : "";
 
   const commit = (patch: {
     midi?: number;
@@ -135,6 +145,38 @@ export function Inspector() {
               max={127}
               onCommit={(velocity) => commit({ velocity })}
             />
+          </div>
+        ) : audio ? (
+          <div className="inspector__audio">
+            <div className="inspector__audio-title">{audio.name}</div>
+            <div className="inspector__meta">
+              <span>格式</span>
+              <span>{formatLabel}</span>
+            </div>
+            <div className="inspector__meta">
+              <span>采样率</span>
+              <span>{audio.sampleRate} Hz</span>
+            </div>
+            <div className="inspector__meta">
+              <span>声道</span>
+              <span>{audio.channels}</span>
+            </div>
+            <div className="inspector__meta">
+              <span>时长</span>
+              <span>{duration}</span>
+            </div>
+            <label className="inspector-field inspector-field--disabled">
+              <span className="inspector-field__label">速度</span>
+              <input
+                className="inspector-field__input"
+                value="1.00×"
+                disabled
+                readOnly
+              />
+            </label>
+            <p className="inspector__notice">
+              音频轨固定原速，不支持变速变调
+            </p>
           </div>
         ) : selectedNoteIds.length > 1 ? (
           <div className="inspector__count">

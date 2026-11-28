@@ -1,11 +1,10 @@
-import {
-  Button,
-  Toolbar,
-} from "react-aria-components";
+import { useEffect, useState } from "react";
+import { Button, Toolbar } from "react-aria-components";
 import {
   Metronome,
   Pause,
   Play,
+  Repeat,
   Square,
   type LucideIcon,
 } from "lucide-react";
@@ -18,78 +17,157 @@ import {
   timeSignatureKey,
   TIME_SIGNATURES,
 } from "../editor/time";
+import { audioEngine } from "../audio/engine";
 import { CompactSelect } from "./CompactSelect";
 import "./TransportBar.css";
 
 interface TransportControl {
   label: string;
   icon: LucideIcon;
-  primary?: boolean;
+  active?: boolean;
+  onPress: () => void;
 }
-
-const TRANSPORT_CONTROLS: TransportControl[] = [
-  { label: "播放", icon: Play, primary: true },
-  { label: "暂停", icon: Pause },
-  { label: "停止", icon: Square },
-];
 
 const TIME_SIGNATURE_OPTIONS = TIME_SIGNATURES.map((signature) => {
   const key = timeSignatureKey(signature);
   return { id: key, label: key };
 });
 
-export function TransportBar() {
+function BpmField() {
   const bpm = useProjectStore((state) => state.project.bpm);
-  const ppq = useProjectStore((state) => state.project.ppq);
-  const signature = useProjectStore(
-    (state) => state.project.timeSignature,
+  const setBpm = useProjectStore((state) => state.setBpm);
+  const [draft, setDraft] = useState(String(Math.round(bpm)));
+
+  useEffect(() => {
+    setDraft(String(Math.round(bpm)));
+  }, [bpm]);
+
+  const commit = () => {
+    const next = Number(draft);
+
+    if (!Number.isFinite(next)) {
+      setDraft(String(Math.round(bpm)));
+      return;
+    }
+
+    const rounded = Math.min(300, Math.max(20, Math.round(next)));
+    setDraft(String(rounded));
+    setBpm(rounded);
+  };
+
+  return (
+    <div className="transport-readout" aria-label="速度">
+      <span className="transport-readout__label">BPM</span>
+      <input
+        className="transport-readout__value transport-readout__input"
+        type="number"
+        inputMode="numeric"
+        min={20}
+        max={300}
+        step={1}
+        value={draft}
+        onChange={(event) => setDraft(event.currentTarget.value)}
+        onBlur={commit}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          }
+
+          if (event.key === "Escape") {
+            setDraft(String(Math.round(bpm)));
+            event.currentTarget.blur();
+          }
+        }}
+      />
+    </div>
   );
-  const setTimeSignature = useProjectStore(
-    (state) => state.setTimeSignature,
-  );
+}
+
+function TransportTimeDisplay() {
   const timeDisplayMode = useUiStore((state) => state.timeDisplayMode);
   const toggleTimeDisplayMode = useUiStore(
     (state) => state.toggleTimeDisplayMode,
   );
-  const metronomeEnabled = useUiStore((state) => state.metronomeEnabled);
-  const toggleMetronome = useUiStore((state) => state.toggleMetronome);
   const playheadTick = useUiStore((state) => state.playheadTick);
-
+  const ppq = useProjectStore((state) => state.project.ppq);
+  const bpm = useProjectStore((state) => state.project.bpm);
+  const signature = useProjectStore((state) => state.project.timeSignature);
   const timeValue =
     timeDisplayMode === "bars"
       ? formatBarBeatTick(playheadTick, ppq, signature)
       : formatTimeMs(playheadTick, ppq, bpm);
-  const timeLabel =
-    timeDisplayMode === "bars" ? "BAR:BEAT:TICK" : "M:S:MS";
+  const timeLabel = timeDisplayMode === "bars" ? "BAR:BEAT:TICK" : "M:S:MS";
+
+  return (
+    <Button
+      className="transport-time"
+      aria-label="切换时间显示"
+      onPress={toggleTimeDisplayMode}
+    >
+      <span className="transport-time__value">{timeValue}</span>
+      <span className="transport-time__label">{timeLabel}</span>
+    </Button>
+  );
+}
+
+export function TransportBar() {
+  const isPlaying = useUiStore((state) => state.isPlaying);
+  const loopEnabled = useUiStore((state) => state.loopEnabled);
+  const loopStartTick = useUiStore((state) => state.loopStartTick);
+  const loopEndTick = useUiStore((state) => state.loopEndTick);
+  const metronomeEnabled = useUiStore((state) => state.metronomeEnabled);
+  const toggleMetronome = useUiStore((state) => state.toggleMetronome);
+  const signature = useProjectStore((state) => state.project.timeSignature);
+  const setTimeSignature = useProjectStore(
+    (state) => state.setTimeSignature,
+  );
+
+  const controls: TransportControl[] = [
+    {
+      label: "播放",
+      icon: Play,
+      active: isPlaying,
+      onPress: () => audioEngine.play(),
+    },
+    {
+      label: "暂停",
+      icon: Pause,
+      onPress: () => audioEngine.pause(),
+    },
+    {
+      label: "停止",
+      icon: Square,
+      onPress: () => audioEngine.stop(),
+    },
+  ];
 
   return (
     <header className="transport-bar" aria-label="走带条">
       <Toolbar className="transport-bar__controls" aria-label="播放控制">
-        {TRANSPORT_CONTROLS.map(({ label, icon: Icon, primary }) => (
+        {controls.map(({ label, icon: Icon, active, onPress }) => (
           <Button
             key={label}
             className={
-              primary
-                ? "transport-button transport-button--primary"
-                : "transport-button"
+              active
+                ? "transport-button transport-button--active"
+                : label === "播放"
+                  ? "transport-button transport-button--primary"
+                  : "transport-button"
             }
             aria-label={label}
+            aria-pressed={active}
+            onPress={onPress}
           >
             <Icon
               size={16}
               strokeWidth={2}
-              fill={primary ? "currentColor" : "none"}
+              fill={label === "播放" ? "currentColor" : "none"}
             />
           </Button>
         ))}
       </Toolbar>
 
-      <div className="transport-readout" aria-label="速度">
-        <span className="transport-readout__label">BPM</span>
-        <span className="transport-readout__value">
-          {bpm.toFixed(2)}
-        </span>
-      </div>
+      <BpmField />
 
       <CompactSelect
         ariaLabel="拍号"
@@ -113,13 +191,20 @@ export function TransportBar() {
       </Button>
 
       <Button
-        className="transport-time"
-        aria-label="切换时间显示"
-        onPress={toggleTimeDisplayMode}
+        className={
+          loopEnabled
+            ? "loop-button loop-button--active"
+            : "loop-button"
+        }
+        aria-label="循环"
+        aria-pressed={loopEnabled}
+        isDisabled={loopEndTick <= loopStartTick}
+        onPress={() => audioEngine.toggleLoop()}
       >
-        <span className="transport-time__value">{timeValue}</span>
-        <span className="transport-time__label">{timeLabel}</span>
+        <Repeat size={16} strokeWidth={1.8} />
       </Button>
+
+      <TransportTimeDisplay />
     </header>
   );
 }

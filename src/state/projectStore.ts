@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { temporal } from "zundo";
-import type { Note, Project, TimeSignature } from "../types";
+import type { AudioAssetInfo, Note, Project, TimeSignature } from "../types";
+import { createNoteId } from "../editor/ids";
 import { MAX_VELOCITY, MIN_VELOCITY } from "../editor/constants";
 import { clamp } from "../editor/geometry";
 
@@ -70,17 +71,6 @@ const DEFAULT_PROJECT: Project = {
       mute: false,
       solo: false,
     },
-    {
-      id: "track-3",
-      name: "音频轨 1",
-      color: "var(--color-track-3)",
-      kind: "audio",
-      notes: [],
-      gain: 1,
-      pan: 0,
-      mute: false,
-      solo: false,
-    },
   ],
 };
 
@@ -107,6 +97,9 @@ export interface ProjectState {
   setBpm: (bpm: number) => void;
   toggleTrackMute: (trackId: string) => void;
   toggleTrackSolo: (trackId: string) => void;
+  addAudioTrack: (audio: AudioAssetInfo) => string;
+  setTrackGain: (trackId: string, gain: number) => void;
+  setTrackPan: (trackId: string, pan: number) => void;
 }
 
 export const useProjectStore = create<ProjectState>()(
@@ -183,6 +176,57 @@ export const useProjectStore = create<ProjectState>()(
             ...state.project,
             tracks: state.project.tracks.map((track) =>
               track.id === trackId ? { ...track, solo: !track.solo } : track,
+            ),
+          },
+        })),
+      addAudioTrack: (audio) => {
+        const id = `track-${createNoteId()}`;
+        const colors = [
+          "var(--color-track-1)",
+          "var(--color-track-2)",
+          "var(--color-track-3)",
+        ];
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: [
+              ...state.project.tracks,
+              {
+                id,
+                name: audio.name,
+                color: colors[state.project.tracks.length % colors.length],
+                kind: "audio",
+                notes: [],
+                audio,
+                gain: 1,
+                pan: 0,
+                mute: false,
+                solo: false,
+              },
+            ],
+          },
+        }));
+        return id;
+      },
+      setTrackGain: (trackId, gain) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: state.project.tracks.map((track) =>
+              track.id === trackId
+                ? { ...track, gain: Math.min(1, Math.max(0, gain)) }
+                : track,
+            ),
+          },
+        })),
+      setTrackPan: (trackId, pan) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: state.project.tracks.map((track) =>
+              track.id === trackId
+                ? { ...track, pan: Math.min(1, Math.max(-1, pan)) }
+                : track,
             ),
           },
         })),

@@ -68,3 +68,42 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+.status-bar__progress-text {
+  flex: 0 0 auto;
+  color: var(--color-text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.status-bar__progress {
+  flex: 0 0 76px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-bg-deep);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.status-bar__progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width 120ms linear;
+}
+
+.status-bar__progress[data-indeterminate="true"] .status-bar__progress-fill {
+  width: 35%;
+  animation: status-progress 900ms ease-in-out infinite alternate;
+}
+
+@keyframes status-progress {
+  from {
+    transform: translateX(-40%);
+  }
+
+  to {
+    transform: translateX(220%);
+  }
+}

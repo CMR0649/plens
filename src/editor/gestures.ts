@@ -55,6 +55,14 @@ export interface KeyboardGesture {
   pitch: number;
 }
 
+export interface LoopGesture {
+  kind: "loop";
+  startTick: number;
+  currentTick: number;
+  startX: number;
+  moved: boolean;
+}
+
 export type Gesture =
   | PanGesture
   | DrawGesture
@@ -63,4 +71,5 @@ export type Gesture =
   | ResizeGesture
   | VelocityGesture
   | KeyboardGesture
+  | LoopGesture
   | null;

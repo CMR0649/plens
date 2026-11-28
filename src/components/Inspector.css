@@ -68,3 +68,50 @@
   min-height: 120px;
   color: var(--color-text-faint);
 }
+
+.inspector__audio {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.inspector__audio-title {
+  overflow: hidden;
+  margin-bottom: 4px;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--color-text-dim);
+  font-size: var(--text-xs);
+}
+
+.inspector__meta > span:last-child {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.inspector-field--disabled {
+  margin-top: 6px;
+}
+
+.inspector-field__input:disabled {
+  color: var(--color-text-faint);
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.inspector__notice {
+  margin: 0;
+  color: var(--color-text-dim);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+}

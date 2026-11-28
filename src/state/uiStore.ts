@@ -3,6 +3,12 @@ import type { TimeDisplayMode, Viewport } from "../types";
 import { DEFAULT_SNAP, type SnapId } from "../editor/snap";
 import { INITIAL_TOP_PITCH, PITCH_COUNT } from "../editor/constants";
 
+export interface ImportStatus {
+  label: string;
+  stage: "hash" | "decode" | "transfer";
+  percent: number | null;
+}
+
 const INITIAL_ROW_HEIGHT = 14;
 
 const INITIAL_VIEWPORT: Viewport = {
@@ -23,6 +29,11 @@ interface UiState {
   metronomeEnabled: boolean;
   metronomeVolume: number;
   playheadTick: number;
+  isPlaying: boolean;
+  loopEnabled: boolean;
+  loopStartTick: number;
+  loopEndTick: number;
+  importStatus: ImportStatus | null;
   pianoRollCollapsed: boolean;
   viewport: Viewport;
   setSelectedTrack: (trackId: string) => void;
@@ -36,6 +47,12 @@ interface UiState {
   toggleMetronome: () => void;
   setMetronomeVolume: (volume: number) => void;
   setPlayheadTick: (tick: number) => void;
+  setIsPlaying: (playing: boolean) => void;
+  setLoopRegion: (startTick: number, endTick: number) => void;
+  setLoopEnabled: (enabled: boolean) => void;
+  setImportStatus: (status: ImportStatus | null) => void;
+  setStatusMessage: (message: string) => void;
+  setErrorMessage: (message: string | null) => void;
   setPianoRollCollapsed: (collapsed: boolean) => void;
   setViewport: (viewport: Viewport) => void;
   resetViewport: () => void;
@@ -52,6 +69,11 @@ export const useUiStore = create<UiState>((set) => ({
   metronomeEnabled: false,
   metronomeVolume: 0.6,
   playheadTick: 0,
+  isPlaying: false,
+  loopEnabled: false,
+  loopStartTick: 0,
+  loopEndTick: 0,
+  importStatus: null,
   pianoRollCollapsed: false,
   viewport: INITIAL_VIEWPORT,
   setSelectedTrack: (selectedTrackId) =>
@@ -81,6 +103,16 @@ export const useUiStore = create<UiState>((set) => ({
   setMetronomeVolume: (volume) =>
     set({ metronomeVolume: Math.min(1, Math.max(0, volume)) }),
   setPlayheadTick: (tick) => set({ playheadTick: Math.max(0, tick) }),
+  setIsPlaying: (isPlaying) => set({ isPlaying }),
+  setLoopRegion: (startTick, endTick) =>
+    set({
+      loopStartTick: Math.max(0, Math.min(startTick, endTick)),
+      loopEndTick: Math.max(0, Math.max(startTick, endTick)),
+    }),
+  setLoopEnabled: (loopEnabled) => set({ loopEnabled }),
+  setImportStatus: (importStatus) => set({ importStatus }),
+  setStatusMessage: (statusMessage) => set({ statusMessage }),
+  setErrorMessage: (errorMessage) => set({ errorMessage }),
   setPianoRollCollapsed: (pianoRollCollapsed) => set({ pianoRollCollapsed }),
   setViewport: (viewport) => set({ viewport }),
   resetViewport: () =>

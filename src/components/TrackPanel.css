@@ -72,7 +72,7 @@
   grid-template-columns: var(--arrangement-header-width) minmax(0, 1fr);
   flex: 1 1 var(--track-row-min-height);
   min-height: var(--track-row-min-height);
-  max-height: 72px;
+  max-height: 84px;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -82,12 +82,20 @@
 
 .track-row__header {
   display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 10px;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-panel);
+}
+
+.track-row__top {
+  display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 0 10px;
-  border-right: 1px solid var(--color-border);
-  background: var(--color-panel);
 }
 
 .track-row__select {
@@ -144,6 +152,62 @@
   display: flex;
   flex: 0 0 auto;
   gap: 4px;
+}
+
+.track-row__mix {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 16px;
+}
+
+.track-mix {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--color-text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.track-mix > span {
+  flex: 0 0 auto;
+}
+
+.track-slider {
+  width: 100%;
+  min-width: 0;
+  height: 12px;
+  margin: 0;
+  background: var(--color-transparent);
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.track-slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-border-strong);
+}
+
+.track-slider::-webkit-slider-thumb {
+  width: 8px;
+  height: 8px;
+  margin-top: -3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.track-slider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .track-toggle {
@@ -235,17 +299,33 @@
   height: 100%;
 }
 
-.track-waveform__center {
-  stroke: var(--color-grid-strong);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
+.track-import-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-deep);
+  color: var(--color-text-dim);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
 }
 
-.track-waveform__fill {
-  fill: var(--track-color);
-  fill-opacity: 0.32;
-  stroke: var(--track-color);
-  stroke-width: 0.8;
-  stroke-linejoin: round;
-  stroke-opacity: 0.85;
+.track-import-button:hover,
+.track-import-button[data-hovered] {
+  border-color: var(--color-accent-dim);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.track-import-button[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
 }

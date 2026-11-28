@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Inspector } from "../components/Inspector";
 import { PianoRoll } from "../components/PianoRoll";
 import { StatusBar } from "../components/StatusBar";
@@ -5,11 +6,14 @@ import { TrackPanel } from "../components/TrackPanel";
 import { TransportBar } from "../components/TransportBar";
 import { useUiStore } from "../state/uiStore";
 import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
+import { setupAudioDrop } from "../audio/importAudio";
 import "./app.css";
 
 export function App() {
   useKeyboardShortcuts();
   const pianoRollCollapsed = useUiStore((state) => state.pianoRollCollapsed);
+
+  useEffect(() => setupAudioDrop(), []);
 
   return (
     <div className="app-shell">

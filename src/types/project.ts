@@ -8,6 +8,22 @@ export interface Note {
 
 export type TrackKind = "midi" | "audio";
 
+export interface WaveformPeak {
+  min: number;
+  max: number;
+}
+
+export interface AudioAssetInfo {
+  hash: string;
+  name: string;
+  format: string;
+  sampleRate: number;
+  channels: number;
+  frames: number;
+  durationSeconds: number;
+  peaks: WaveformPeak[];
+}
+
 export interface Track {
   id: string;
   name: string;
@@ -15,6 +31,7 @@ export interface Track {
   color: string;
   kind: TrackKind;
   notes: Note[];
+  audio?: AudioAssetInfo;
   gain: number;
   pan: number;
   mute: boolean;

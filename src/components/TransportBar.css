@@ -61,7 +61,8 @@
 }
 
 .transport-button--primary:hover,
-.transport-button--primary[data-hovered] {
+.transport-button--primary[data-hovered],
+.transport-button--active {
   border-color: var(--color-accent);
   background: var(--color-accent-soft-strong);
   color: var(--color-accent);
@@ -94,6 +95,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.transport-readout__input {
+  width: 64px;
+  padding: 0;
+  border: 0;
+  background: var(--color-transparent);
+  outline: none;
+}
+
+.transport-readout__input:focus {
+  color: var(--color-accent);
+}
+
 .transport-signature .compact-select__trigger {
   height: 40px;
   min-width: 62px;
@@ -124,10 +137,41 @@
   color: var(--color-text);
 }
 
-.metronome-button--active {
+.metronome-button--active,
+.loop-button.loop-button--active {
   border-color: var(--color-accent-dim);
   background: var(--color-accent-soft);
   color: var(--color-accent);
+}
+
+.loop-button {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-deep);
+  color: var(--color-text-dim);
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.loop-button:hover,
+.loop-button[data-hovered] {
+  border-color: var(--color-border-strong);
+  background: var(--color-panel-3);
+  color: var(--color-text);
+}
+
+.loop-button[data-disabled] {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .transport-time {

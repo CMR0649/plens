@@ -2,6 +2,7 @@ import { memo, useEffect, useRef } from "react";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { previewPitch } from "../audio/previewSynth";
+import { audioEngine } from "../audio/engine";
 import {
   MAX_VELOCITY,
   MIN_VELOCITY,
@@ -203,6 +204,9 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         ghostNotesVisible: ui.ghostNotesVisible,
         playheadTick: ui.playheadTick,
         snapTicks: snapTicksFor(ui.snap, project.ppq),
+        loopEnabled: ui.loopEnabled,
+        loopStartTick: ui.loopStartTick,
+        loopEndTick: ui.loopEndTick,
         palette,
         gesture,
       });
@@ -335,9 +339,17 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
 
       if (y < RULER_HEIGHT && x >= geom.gridLeft) {
         const rawTick = xToTick(x, ui.viewport, geom);
-        ui.setPlayheadTick(
-          Math.max(0, snapTick(rawTick, currentSnapTicks(), true)),
-        );
+        const tick = Math.max(0, snapTick(rawTick, currentSnapTicks(), true));
+        gesture = {
+          kind: "loop",
+          startTick: tick,
+          currentTick: tick,
+          startX: x,
+          moved: false,
+        };
+        activePointer = event.pointerId;
+        canvas.setPointerCapture(event.pointerId);
+        updateCursor(x, y);
         return;
       }
 
@@ -616,8 +628,23 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         gesture.currentX = x;
         gesture.currentY = y;
         scheduleDraw();
+        return;
       }
 
+      if (gesture.kind === "loop") {
+        const rawTick = xToTick(x, ui.viewport, geom);
+        const tick = Math.max(
+          0,
+          snapTick(rawTick, currentSnapTicks(), true),
+        );
+
+        if (!gesture.moved && Math.abs(x - gesture.startX) >= 3) {
+          gesture.moved = true;
+        }
+
+        gesture.currentTick = tick;
+        scheduleDraw();
+      }
     };
 
     const clearGesture = () => {
@@ -642,6 +669,18 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       const track = getTrack(project, ui.selectedTrackId);
       const geom = geometry();
       const current = gesture;
+
+      if (current.kind === "loop") {
+        if (current.moved && current.currentTick !== current.startTick) {
+          audioEngine.setLoopRegion(current.startTick, current.currentTick);
+        } else {
+          audioEngine.seek(current.startTick);
+        }
+
+        clearGesture();
+        scheduleDraw();
+        return;
+      }
 
       if (!track || track.kind !== "midi") {
         clearGesture();
