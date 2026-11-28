@@ -191,7 +191,10 @@ class AudioEngine {
           end = Math.max(end, note.startTick + note.durationTick);
         }
       } else if (track.audio) {
-        end = Math.max(end, track.audio.durationSeconds * tps);
+        end = Math.max(
+          end,
+          (track.offsetTick ?? 0) + track.audio.durationSeconds * tps,
+        );
       }
     }
 
@@ -217,7 +220,6 @@ class AudioEngine {
     const project = useProjectStore.getState().project;
     const ui = useUiStore.getState();
     const tps = this.ticksPerSecond();
-    const positionSeconds = positionTick / tps;
     const looping = ui.loopEnabled && ui.loopEndTick > ui.loopStartTick;
 
     for (const track of project.tracks) {
@@ -227,8 +229,13 @@ class AudioEngine {
 
       const buffer = getCachedAudioBuffer(track.audio.hash);
       const graph = this.graphs.get(track.id);
+      if (!buffer || !graph) {
+        continue;
+      }
 
-      if (!buffer || !graph || positionSeconds >= buffer.duration) {
+      const audioStart = track.offsetTick ?? 0;
+      const audioEnd = audioStart + track.audio.durationSeconds * tps;
+      if (audioEnd <= audioStart) {
         continue;
       }
 
@@ -236,22 +243,59 @@ class AudioEngine {
       source.buffer = buffer;
       source.connect(graph.gain);
 
-      if (looping) {
-        const loopStart = Math.max(0, ui.loopStartTick / tps);
-        const loopEnd = Math.min(buffer.duration, ui.loopEndTick / tps);
+      let startDelaySeconds = 0;
+      let bufferOffsetSeconds = 0;
 
-        if (loopEnd - loopStart > 0.005) {
-          source.loop = true;
-          source.loopStart = loopStart;
-          source.loopEnd = loopEnd;
+      if (looping) {
+        const activeStart = Math.max(ui.loopStartTick, audioStart);
+        const activeEnd = Math.min(ui.loopEndTick, audioEnd);
+        if (activeEnd - activeStart < 1) {
+          source.disconnect();
+          continue;
+        }
+
+        let sourceStartTick = positionTick;
+
+        if (sourceStartTick < activeStart) {
+          startDelaySeconds = (activeStart - sourceStartTick) / tps;
+          sourceStartTick = activeStart;
+        } else if (sourceStartTick >= activeEnd) {
+          startDelaySeconds =
+            (ui.loopEndTick - sourceStartTick + (activeStart - ui.loopStartTick)) /
+            tps;
+          sourceStartTick = activeStart;
+        }
+
+        source.loop = true;
+        source.loopStart = (activeStart - audioStart) / tps;
+        source.loopEnd = (activeEnd - audioStart) / tps;
+        bufferOffsetSeconds = Math.max(
+          0,
+          (sourceStartTick - audioStart) / tps,
+        );
+      } else {
+        if (positionTick >= audioEnd) {
+          source.disconnect();
+          continue;
+        }
+
+        if (positionTick < audioStart) {
+          startDelaySeconds = (audioStart - positionTick) / tps;
+          bufferOffsetSeconds = 0;
+        } else {
+          startDelaySeconds = 0;
+          bufferOffsetSeconds = Math.max(
+            0,
+            (positionTick - audioStart) / tps,
+          );
         }
       }
 
-      const offset = Math.min(
-        Math.max(0, positionSeconds),
+      bufferOffsetSeconds = Math.min(
+        Math.max(0, bufferOffsetSeconds),
         Math.max(0, buffer.duration - 0.001),
       );
-      source.start(atTime, offset);
+      source.start(atTime + startDelaySeconds, bufferOffsetSeconds);
       source.onended = () => {
         source.disconnect();
         if (this.sources.get(track.id) === source) {

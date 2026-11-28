@@ -3,6 +3,9 @@ import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { previewPitch } from "../audio/previewSynth";
 import { audioEngine } from "../audio/engine";
+import { useSpectrumSettings } from "../spectrum/settingsStore";
+import { useSpectrumData } from "../spectrum/dataStore";
+import type { SpectrumRenderInput } from "../spectrum/types";
 import {
   MAX_VELOCITY,
   MIN_VELOCITY,
@@ -191,6 +194,25 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       const project = useProjectStore.getState().project;
       const ui = useUiStore.getState();
       const track = getTrack(project, ui.selectedTrackId);
+      const settings = useSpectrumSettings.getState();
+      const activeAudio = project.tracks.find(
+        (entry) =>
+          entry.id === settings.activeAudioTrackId && entry.kind === "audio",
+      );
+      const entry =
+        activeAudio?.audio && activeAudio.boundTrackId === track?.id
+          ? useSpectrumData.getState().entries[activeAudio.audio.hash]
+          : undefined;
+      const spectrum: SpectrumRenderInput | null =
+        entry && activeAudio
+          ? {
+              entry,
+              colormap: settings.colormap,
+              opacity: settings.opacity,
+              layer: settings.layer,
+              offsetTick: activeAudio.offsetTick ?? 0,
+            }
+          : null;
 
       drawPianoRoll({
         ctx: context,
@@ -209,6 +231,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         loopEndTick: ui.loopEndTick,
         palette,
         gesture,
+        spectrum,
       });
     };
 
@@ -835,6 +858,8 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
 
     const unsubProject = useProjectStore.subscribe(scheduleDraw);
     const unsubUi = useUiStore.subscribe(scheduleDraw);
+    const unsubSpectrumSettings = useSpectrumSettings.subscribe(scheduleDraw);
+    const unsubSpectrumData = useSpectrumData.subscribe(scheduleDraw);
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
 
@@ -851,6 +876,8 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
     return () => {
       unsubProject();
       unsubUi();
+      unsubSpectrumSettings();
+      unsubSpectrumData();
       observer.disconnect();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);

@@ -98,6 +98,8 @@ export interface ProjectState {
   toggleTrackMute: (trackId: string) => void;
   toggleTrackSolo: (trackId: string) => void;
   addAudioTrack: (audio: AudioAssetInfo) => string;
+  moveAudioTrack: (trackId: string, deltaTick: number) => void;
+  bindAudioTrack: (trackId: string, midiTrackId: string | null) => void;
   setTrackGain: (trackId: string, gain: number) => void;
   setTrackPan: (trackId: string, pan: number) => void;
 }
@@ -208,6 +210,89 @@ export const useProjectStore = create<ProjectState>()(
         }));
         return id;
       },
+      moveAudioTrack: (trackId, deltaTick) =>
+        set((state) => {
+          const audio = state.project.tracks.find(
+            (track) => track.id === trackId && track.kind === "audio",
+          );
+
+          if (!audio || !Number.isFinite(deltaTick) || deltaTick === 0) {
+            return state;
+          }
+
+          const bound = audio.boundTrackId
+            ? state.project.tracks.find(
+                (track) =>
+                  track.id === audio.boundTrackId && track.kind === "midi",
+              )
+            : undefined;
+          const minOffset = audio.offsetTick ?? 0;
+          let minimumDelta = -minOffset;
+
+          if (bound && bound.notes.length > 0) {
+            minimumDelta = Math.max(
+              minimumDelta,
+              -Math.min(...bound.notes.map((note) => note.startTick)),
+            );
+          }
+
+          const delta = Math.max(Math.round(deltaTick), minimumDelta);
+          if (delta === 0) {
+            return state;
+          }
+
+          const boundId = bound?.id;
+          return {
+            project: {
+              ...state.project,
+              tracks: state.project.tracks.map((track) => {
+                if (track.id === audio.id) {
+                  return {
+                    ...track,
+                    offsetTick: Math.max(0, (track.offsetTick ?? 0) + delta),
+                  };
+                }
+
+                if (track.id === boundId) {
+                  return {
+                    ...track,
+                    notes: track.notes.map((note) => ({
+                      ...note,
+                      startTick: Math.max(0, note.startTick + delta),
+                    })),
+                  };
+                }
+
+                return track;
+              }),
+            },
+          };
+        }),
+      bindAudioTrack: (trackId, midiTrackId) =>
+        set((state) => {
+          if (
+            midiTrackId !== null &&
+            !state.project.tracks.some(
+              (track) => track.id === midiTrackId && track.kind === "midi",
+            )
+          ) {
+            return state;
+          }
+
+          return {
+            project: {
+              ...state.project,
+              tracks: state.project.tracks.map((track) =>
+                track.id === trackId && track.kind === "audio"
+                  ? {
+                      ...track,
+                      boundTrackId: midiTrackId ?? undefined,
+                    }
+                  : track,
+              ),
+            },
+          };
+        }),
       setTrackGain: (trackId, gain) =>
         set((state) => ({
           project: {

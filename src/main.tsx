@@ -10,6 +10,11 @@ import {
   getAnalyser,
   getAudioContext,
 } from "./audio/audioContext";
+import { useSpectrumSettings } from "./spectrum/settingsStore";
+import {
+  buildPyramid,
+  useSpectrumData,
+} from "./spectrum/dataStore";
 import "./theme/tokens.css";
 import "./app/global.css";
 
@@ -22,6 +27,9 @@ if (import.meta.env.DEV) {
       cacheAudioBuffer,
       getAudioContext,
       getAnalyser,
+      useSpectrumSettings,
+      useSpectrumData,
+      buildPyramid,
     },
   });
 }

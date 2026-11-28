@@ -1,5 +1,6 @@
 import { Separator } from "react-aria-components";
 import { MasterMeter } from "./MasterMeter";
+import { useSpectrumData } from "../spectrum/dataStore";
 import { useUiStore } from "../state/uiStore";
 import "./StatusBar.css";
 
@@ -7,6 +8,7 @@ export function StatusBar() {
   const statusMessage = useUiStore((state) => state.statusMessage);
   const errorMessage = useUiStore((state) => state.errorMessage);
   const importStatus = useUiStore((state) => state.importStatus);
+  const spectrumStatus = useSpectrumData((state) => state.status);
   const pixelsPerTick = useUiStore(
     (state) => state.viewport.pixelsPerTick,
   );
@@ -18,7 +20,13 @@ export function StatusBar() {
       : importStatus?.stage === "decode"
         ? "解码"
         : "传输";
-  const progress = importStatus?.percent ?? null;
+  const spectrumStageLabel =
+    spectrumStatus?.stage === "analyze"
+      ? "CQT 分析"
+      : spectrumStatus?.stage === "cache"
+        ? "频谱缓存"
+        : "频谱传输";
+  const progress = importStatus?.percent ?? spectrumStatus?.percent ?? null;
 
   return (
     <footer className="status-bar" aria-label="状态栏">
@@ -28,6 +36,32 @@ export function StatusBar() {
           <>
             <span className="status-bar__message">
               {stageLabel} {importStatus.label}
+            </span>
+            <span className="status-bar__progress-text">
+              {progress === null
+                ? "…"
+                : `${Math.round(progress * 100)}%`}
+            </span>
+            <div
+              className="status-bar__progress"
+              data-indeterminate={progress === null}
+              aria-hidden="true"
+            >
+              <div
+                className="status-bar__progress-fill"
+                style={{
+                  width:
+                    progress === null
+                      ? undefined
+                      : `${Math.min(1, progress) * 100}%`,
+                }}
+              />
+            </div>
+          </>
+        ) : spectrumStatus ? (
+          <>
+            <span className="status-bar__message">
+              {spectrumStageLabel}
             </span>
             <span className="status-bar__progress-text">
               {progress === null

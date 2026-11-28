@@ -21,6 +21,7 @@ import {
 } from "../editor/commands";
 import { CompactSelect } from "./CompactSelect";
 import { PianoRollCanvas } from "./PianoRollCanvas";
+import { SpectrumSettings } from "./SpectrumSettings";
 import "./PianoRoll.css";
 
 const SNAP_SELECT_OPTIONS = SNAP_OPTIONS.map((option) => ({
@@ -102,6 +103,8 @@ export function PianoRoll() {
           >
             <Ghost size={15} strokeWidth={1.8} />
           </Button>
+
+          <SpectrumSettings />
 
           <Button
             className="tool-button"

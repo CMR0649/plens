@@ -329,3 +329,26 @@
   opacity: 0.4;
   cursor: default;
 }
+
+.track-row__kind {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.track-row__bound {
+  flex: 0 0 auto;
+  color: var(--color-accent-dim);
+}
+
+.track-clip--draggable {
+  top: 6px;
+  bottom: 6px;
+  right: auto;
+  min-width: 12px;
+  cursor: grab;
+}
+
+.track-clip--draggable:active {
+  cursor: grabbing;
+}

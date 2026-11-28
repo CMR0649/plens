@@ -14,6 +14,8 @@ import {
 import type { Gesture } from "./gestures";
 import { ticksPerBar, ticksPerBeat } from "./time";
 import { resolveCssColor, type CanvasPalette } from "./theme";
+import { drawSpectrum } from "../spectrum/render";
+import type { SpectrumRenderInput } from "../spectrum/types";
 
 interface DrawPianoRollOptions {
   ctx: CanvasRenderingContext2D;
@@ -32,6 +34,7 @@ interface DrawPianoRollOptions {
   loopEndTick: number;
   palette: CanvasPalette;
   gesture: Gesture;
+  spectrum: SpectrumRenderInput | null;
 }
 
 function fillRect(
@@ -685,8 +688,32 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
     snapTicks,
     palette,
   );
+
+  if (options.spectrum?.layer === "belowNotes") {
+    drawSpectrum(
+      ctx,
+      options.spectrum,
+      viewport,
+      geometry,
+      project.ppq,
+      project.bpm,
+    );
+  }
+
   drawGhostNotes(ctx, options, geometry);
   drawActiveNotes(ctx, options, geometry);
+
+  if (options.spectrum?.layer === "aboveNotes") {
+    drawSpectrum(
+      ctx,
+      options.spectrum,
+      viewport,
+      geometry,
+      project.ppq,
+      project.bpm,
+    );
+  }
+
   drawMarquee(ctx, gesture, palette);
 
   const loopGesture = gesture?.kind === "loop" ? gesture : null;

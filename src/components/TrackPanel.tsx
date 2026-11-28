@@ -1,12 +1,23 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import { Button } from "react-aria-components";
-import { Upload } from "lucide-react";
+import { Link2, Upload } from "lucide-react";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import type { Note, Track } from "../types";
 import { resolveCssColor } from "../editor/theme";
 import { openAudioFilesDialog } from "../audio/importAudio";
-import type { WaveformPeak } from "../types";
+import { secondsToTick, ticksPerBar } from "../editor/time";
+import { snapTicksFor } from "../editor/snap";
+import { SpectrumMenu } from "./SpectrumMenu";
+import { useSpectrumSettings } from "../spectrum/settingsStore";
+import { useSpectrumData } from "../spectrum/dataStore";
+import type { TimeSignature, WaveformPeak } from "../types";
 import "./TrackPanel.css";
 
 const PREVIEW_BARS = 8;
@@ -153,7 +164,162 @@ function AudioWaveformPreview({
   return <canvas ref={canvasRef} className="track-waveform" />;
 }
 
-function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
+function AudioClip({
+  track,
+  ppq,
+  bpm,
+  signature,
+}: {
+  track: Track;
+  ppq: number;
+  bpm: number;
+  signature: TimeSignature;
+}) {
+  const setSelectedTrack = useUiStore((state) => state.setSelectedTrack);
+  const [previewDelta, setPreviewDelta] = useState(0);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    laneWidth: number;
+    totalTicks: number;
+    offset: number;
+    minDelta: number;
+    maxDelta: number;
+    delta: number;
+  } | null>(null);
+  const totalTicks = Math.max(1, ticksPerBar(ppq, signature) * PREVIEW_BARS);
+  const durationTicks = track.audio
+    ? secondsToTick(track.audio.durationSeconds, ppq, bpm)
+    : 0;
+  const offset = track.offsetTick ?? 0;
+  const leftPercent = ((offset + previewDelta) / totalTicks) * 100;
+  const widthPercent = Math.max(1.5, (durationTicks / totalTicks) * 100);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !track.audio) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    setSelectedTrack(track.id);
+
+    const lane = event.currentTarget.parentElement;
+    if (!lane) {
+      return;
+    }
+
+    const laneWidth = lane.getBoundingClientRect().width;
+    if (laneWidth <= 0) {
+      return;
+    }
+
+    const project = useProjectStore.getState().project;
+    const fresh = project.tracks.find((entry) => entry.id === track.id);
+    const bound = fresh?.boundTrackId
+      ? project.tracks.find((entry) => entry.id === fresh.boundTrackId)
+      : undefined;
+    const minNoteStart =
+      bound && bound.notes.length > 0
+        ? Math.min(...bound.notes.map((note) => note.startTick))
+        : 0;
+    const minDelta = Math.max(
+      -(fresh?.offsetTick ?? 0),
+      bound && bound.notes.length > 0 ? -minNoteStart : 0,
+    );
+    const maxDelta = Math.max(
+      0,
+      totalTicks - 1 - (fresh?.offsetTick ?? 0),
+    );
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      laneWidth,
+      totalTicks,
+      offset: fresh?.offsetTick ?? 0,
+      minDelta,
+      maxDelta,
+      delta: 0,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    const rawDelta =
+      ((event.clientX - drag.startX) / drag.laneWidth) * drag.totalTicks;
+    const snap = snapTicksFor(useUiStore.getState().snap, ppq);
+    const snapped = snap
+      ? Math.round(rawDelta / snap) * snap
+      : Math.round(rawDelta);
+    const delta = Math.max(
+      drag.minDelta,
+      Math.min(drag.maxDelta, snapped),
+    );
+    drag.delta = delta;
+    setPreviewDelta(delta);
+  };
+
+  const finishDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) {
+      return;
+    }
+
+    if (drag.delta !== 0) {
+      useProjectStore.getState().moveAudioTrack(track.id, drag.delta);
+    }
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+    setPreviewDelta(0);
+  };
+
+  if (!track.audio) {
+    return null;
+  }
+
+  return (
+    <div
+      className="track-clip track-clip--audio track-clip--draggable"
+      style={{
+        left: `${leftPercent}%`,
+        width: `${widthPercent}%`,
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
+      aria-label={`音频 ${track.name}`}
+    >
+      <AudioWaveformPreview
+        peaks={track.audio.peaks}
+        color={track.color}
+      />
+    </div>
+  );
+}
+
+function TrackRow({
+  track,
+  ppq,
+  bpm,
+  signature,
+  onAudioContextMenu,
+}: {
+  track: Track;
+  ppq: number;
+  bpm: number;
+  signature: TimeSignature;
+  onAudioContextMenu: (track: Track, x: number, y: number) => void;
+}) {
   const selectedTrackId = useUiStore((state) => state.selectedTrackId);
   const setSelectedTrack = useUiStore((state) => state.setSelectedTrack);
   const toggleMute = useProjectStore((state) => state.toggleTrackMute);
@@ -164,7 +330,15 @@ function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
   const laneStyle = { "--track-color": track.color } as CSSProperties;
 
   return (
-    <article className={isActive ? "track-row track-row--active" : "track-row"}>
+    <article
+      className={isActive ? "track-row track-row--active" : "track-row"}
+      onContextMenu={(event) => {
+        if (track.kind === "audio") {
+          event.preventDefault();
+          onAudioContextMenu(track, event.clientX, event.clientY);
+        }
+      }}
+    >
       <div className="track-row__header">
         <div className="track-row__top">
           <Button
@@ -182,6 +356,14 @@ function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
               <span className="track-row__name">{track.name}</span>
               <span className="track-row__kind">
                 {track.kind === "midi" ? "MIDI" : "音频 · 原速"}
+                {track.kind === "audio" && track.boundTrackId ? (
+                  <Link2
+                    className="track-row__bound"
+                    size={10}
+                    strokeWidth={1.8}
+                    aria-label="已绑定音符轨"
+                  />
+                ) : null}
               </span>
             </span>
           </Button>
@@ -254,12 +436,12 @@ function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
             <MiniMidiPreview notes={track.notes} color={track.color} ppq={ppq} />
           </div>
         ) : track.audio ? (
-          <div className="track-clip track-clip--audio">
-            <AudioWaveformPreview
-              peaks={track.audio.peaks}
-              color={track.color}
-            />
-          </div>
+          <AudioClip
+            track={track}
+            ppq={ppq}
+            bpm={bpm}
+            signature={signature}
+          />
         ) : null}
       </div>
     </article>
@@ -268,6 +450,32 @@ function TrackRow({ track, ppq }: { track: Track; ppq: number }) {
 
 export function TrackPanel() {
   const project = useProjectStore((state) => state.project);
+  const [menu, setMenu] = useState<{
+    trackId: string;
+    x: number;
+    y: number;
+  } | null>(null);
+  const midiTracks = project.tracks.filter((track) => track.kind === "midi");
+  const menuAudio = menu
+    ? project.tracks.find(
+        (track) => track.id === menu.trackId && track.kind === "audio",
+      )
+    : undefined;
+  const activeAudioTrackId = useSpectrumSettings(
+    (state) => state.activeAudioTrackId,
+  );
+
+  useEffect(() => {
+    const audio = project.tracks.find(
+      (track) =>
+        track.id === activeAudioTrackId &&
+        track.kind === "audio" &&
+        track.audio,
+    );
+    if (audio?.audio) {
+      void useSpectrumData.getState().ensureSpectrum(audio.audio.hash);
+    }
+  }, [activeAudioTrackId, project.tracks]);
 
   return (
     <section className="track-panel" aria-label="音轨">
@@ -296,9 +504,28 @@ export function TrackPanel() {
 
       <div className="track-panel__rows">
         {project.tracks.map((track) => (
-          <TrackRow key={track.id} track={track} ppq={project.ppq} />
+          <TrackRow
+            key={track.id}
+            track={track}
+            ppq={project.ppq}
+            bpm={project.bpm}
+            signature={project.timeSignature}
+            onAudioContextMenu={(audioTrack, x, y) =>
+              setMenu({ trackId: audioTrack.id, x, y })
+            }
+          />
         ))}
       </div>
+
+      {menu && menuAudio ? (
+        <SpectrumMenu
+          audio={menuAudio}
+          midiTracks={midiTracks}
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+        />
+      ) : null}
     </section>
   );
 }

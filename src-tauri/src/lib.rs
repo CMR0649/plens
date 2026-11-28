@@ -15,11 +15,14 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(audio::AudioCache::default())
+        .manage(analysis::SpectrumCache::default())
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::audio::hash_audio_file,
             commands::audio::decode_audio,
-            commands::audio::stream_audio
+            commands::audio::stream_audio,
+            commands::analysis::analyze_spectrum,
+            commands::analysis::stream_spectrum
         ])
         .run(tauri::generate_context!())
         .expect("PitchLens 启动失败");
