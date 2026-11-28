@@ -34,6 +34,7 @@ interface UiState {
   loopStartTick: number;
   loopEndTick: number;
   importStatus: ImportStatus | null;
+  tempoMenu: { tick: number; x: number; y: number } | null;
   pianoRollCollapsed: boolean;
   viewport: Viewport;
   setSelectedTrack: (trackId: string) => void;
@@ -51,6 +52,8 @@ interface UiState {
   setLoopRegion: (startTick: number, endTick: number) => void;
   setLoopEnabled: (enabled: boolean) => void;
   setImportStatus: (status: ImportStatus | null) => void;
+  openTempoMenu: (tick: number, x: number, y: number) => void;
+  closeTempoMenu: () => void;
   setStatusMessage: (message: string) => void;
   setErrorMessage: (message: string | null) => void;
   setPianoRollCollapsed: (collapsed: boolean) => void;
@@ -74,6 +77,7 @@ export const useUiStore = create<UiState>((set) => ({
   loopStartTick: 0,
   loopEndTick: 0,
   importStatus: null,
+  tempoMenu: null,
   pianoRollCollapsed: false,
   viewport: INITIAL_VIEWPORT,
   setSelectedTrack: (selectedTrackId) =>
@@ -111,6 +115,8 @@ export const useUiStore = create<UiState>((set) => ({
     }),
   setLoopEnabled: (loopEnabled) => set({ loopEnabled }),
   setImportStatus: (importStatus) => set({ importStatus }),
+  openTempoMenu: (tick, x, y) => set({ tempoMenu: { tick, x, y } }),
+  closeTempoMenu: () => set({ tempoMenu: null }),
   setStatusMessage: (statusMessage) => set({ statusMessage }),
   setErrorMessage: (errorMessage) => set({ errorMessage }),
   setPianoRollCollapsed: (pianoRollCollapsed) => set({ pianoRollCollapsed }),

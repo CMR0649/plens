@@ -17,7 +17,7 @@ import { snapTicksFor } from "../editor/snap";
 import { SpectrumMenu } from "./SpectrumMenu";
 import { useSpectrumSettings } from "../spectrum/settingsStore";
 import { useSpectrumData } from "../spectrum/dataStore";
-import type { TimeSignature, WaveformPeak } from "../types";
+import type { TempoEvent, TimeSignature, WaveformPeak } from "../types";
 import "./TrackPanel.css";
 
 const PREVIEW_BARS = 8;
@@ -167,12 +167,12 @@ function AudioWaveformPreview({
 function AudioClip({
   track,
   ppq,
-  bpm,
+  tempoMap,
   signature,
 }: {
   track: Track;
   ppq: number;
-  bpm: number;
+  tempoMap: TempoEvent[];
   signature: TimeSignature;
 }) {
   const setSelectedTrack = useUiStore((state) => state.setSelectedTrack);
@@ -189,7 +189,7 @@ function AudioClip({
   } | null>(null);
   const totalTicks = Math.max(1, ticksPerBar(ppq, signature) * PREVIEW_BARS);
   const durationTicks = track.audio
-    ? secondsToTick(track.audio.durationSeconds, ppq, bpm)
+    ? secondsToTick(track.audio.durationSeconds, ppq, tempoMap)
     : 0;
   const offset = track.offsetTick ?? 0;
   const leftPercent = ((offset + previewDelta) / totalTicks) * 100;
@@ -310,13 +310,13 @@ function AudioClip({
 function TrackRow({
   track,
   ppq,
-  bpm,
+  tempoMap,
   signature,
   onAudioContextMenu,
 }: {
   track: Track;
   ppq: number;
-  bpm: number;
+  tempoMap: TempoEvent[];
   signature: TimeSignature;
   onAudioContextMenu: (track: Track, x: number, y: number) => void;
 }) {
@@ -439,7 +439,7 @@ function TrackRow({
           <AudioClip
             track={track}
             ppq={ppq}
-            bpm={bpm}
+            tempoMap={tempoMap}
             signature={signature}
           />
         ) : null}
@@ -508,7 +508,7 @@ export function TrackPanel() {
             key={track.id}
             track={track}
             ppq={project.ppq}
-            bpm={project.bpm}
+            tempoMap={project.tempoMap}
             signature={project.timeSignature}
             onAudioContextMenu={(audioTrack, x, y) =>
               setMenu({ trackId: audioTrack.id, x, y })

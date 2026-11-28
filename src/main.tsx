@@ -15,6 +15,7 @@ import {
   buildPyramid,
   useSpectrumData,
 } from "./spectrum/dataStore";
+import { secondsToTick, tickToSeconds } from "./editor/time";
 import "./theme/tokens.css";
 import "./app/global.css";
 
@@ -30,6 +31,8 @@ if (import.meta.env.DEV) {
       useSpectrumSettings,
       useSpectrumData,
       buildPyramid,
+      tickToSeconds,
+      secondsToTick,
     },
   });
 }

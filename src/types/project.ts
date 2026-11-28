@@ -15,6 +15,8 @@ export interface WaveformPeak {
 
 export interface AudioAssetInfo {
   hash: string;
+  /** 外部原始路径；嵌入 .plpf 后由打开流程替换为解包路径。 */
+  sourcePath?: string;
   name: string;
   format: string;
   sampleRate: number;
@@ -47,9 +49,15 @@ export interface TimeSignature {
   denominator: number;
 }
 
-export interface Project {
-  ppq: number;
+export interface TempoEvent {
+  tick: number;
   bpm: number;
+}
+
+export interface Project {
+  title: string;
+  ppq: number;
+  tempoMap: TempoEvent[];
   timeSignature: TimeSignature;
   tracks: Track[];
 }

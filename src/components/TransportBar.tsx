@@ -14,11 +14,13 @@ import {
   formatBarBeatTick,
   formatTimeMs,
   parseTimeSignature,
+  tempoAtTick,
   timeSignatureKey,
   TIME_SIGNATURES,
 } from "../editor/time";
 import { audioEngine } from "../audio/engine";
 import { CompactSelect } from "./CompactSelect";
+import { FileMenu } from "./FileMenu";
 import "./TransportBar.css";
 
 interface TransportControl {
@@ -33,8 +35,44 @@ const TIME_SIGNATURE_OPTIONS = TIME_SIGNATURES.map((signature) => {
   return { id: key, label: key };
 });
 
+function ProjectTitleField() {
+  const title = useProjectStore((state) => state.project.title);
+  const setTitle = useProjectStore((state) => state.setTitle);
+  const [draft, setDraft] = useState(title);
+
+  useEffect(() => {
+    setDraft(title);
+  }, [title]);
+
+  const commit = () => {
+    const next = draft.trim() || "未命名工程";
+    setDraft(next);
+    setTitle(next);
+  };
+
+  return (
+    <input
+      className="transport-title"
+      aria-label="工程名"
+      value={draft}
+      onChange={(event) => setDraft(event.currentTarget.value)}
+      onBlur={commit}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.currentTarget.blur();
+        }
+        if (event.key === "Escape") {
+          setDraft(title);
+          event.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
+
 function BpmField() {
-  const bpm = useProjectStore((state) => state.project.bpm);
+  const tempoMap = useProjectStore((state) => state.project.tempoMap);
+  const bpm = tempoAtTick(tempoMap, 0);
   const setBpm = useProjectStore((state) => state.setBpm);
   const [draft, setDraft] = useState(String(Math.round(bpm)));
 
@@ -90,12 +128,12 @@ function TransportTimeDisplay() {
   );
   const playheadTick = useUiStore((state) => state.playheadTick);
   const ppq = useProjectStore((state) => state.project.ppq);
-  const bpm = useProjectStore((state) => state.project.bpm);
+  const tempoMap = useProjectStore((state) => state.project.tempoMap);
   const signature = useProjectStore((state) => state.project.timeSignature);
   const timeValue =
     timeDisplayMode === "bars"
       ? formatBarBeatTick(playheadTick, ppq, signature)
-      : formatTimeMs(playheadTick, ppq, bpm);
+      : formatTimeMs(playheadTick, ppq, tempoMap);
   const timeLabel = timeDisplayMode === "bars" ? "BAR:BEAT:TICK" : "M:S:MS";
 
   return (
@@ -143,6 +181,9 @@ export function TransportBar() {
 
   return (
     <header className="transport-bar" aria-label="走带条">
+      <FileMenu />
+      <ProjectTitleField />
+
       <Toolbar className="transport-bar__controls" aria-label="播放控制">
         {controls.map(({ label, icon: Icon, active, onPress }) => (
           <Button

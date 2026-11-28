@@ -7,6 +7,7 @@ mod audio;
 mod commands;
 mod error;
 mod midi;
+mod project_file;
 
 pub use error::{AppError, AppResult};
 
@@ -22,7 +23,12 @@ pub fn run() {
             commands::audio::decode_audio,
             commands::audio::stream_audio,
             commands::analysis::analyze_spectrum,
-            commands::analysis::stream_spectrum
+            commands::analysis::stream_spectrum,
+            commands::project::save_project_bundle,
+            commands::project::open_project_bundle,
+            commands::midi::inspect_midi_file,
+            commands::midi::import_midi_file,
+            commands::midi::export_midi_file
         ])
         .run(tauri::generate_context!())
         .expect("PitchLens 启动失败");

@@ -1,9 +1,16 @@
 import { create } from "zustand";
 import { temporal } from "zundo";
-import type { AudioAssetInfo, Note, Project, TimeSignature } from "../types";
+import type {
+  AudioAssetInfo,
+  Note,
+  Project,
+  TimeSignature,
+  Track,
+} from "../types";
 import { createNoteId } from "../editor/ids";
 import { MAX_VELOCITY, MIN_VELOCITY } from "../editor/constants";
 import { clamp } from "../editor/geometry";
+import { normalizeTempoMap } from "../editor/time";
 
 export const DEFAULT_PPQ = 480;
 export const DEFAULT_BPM = 120;
@@ -21,8 +28,9 @@ export interface NoteUpdate {
 }
 
 const DEFAULT_PROJECT: Project = {
+  title: "未命名工程",
   ppq: DEFAULT_PPQ,
-  bpm: DEFAULT_BPM,
+  tempoMap: [{ tick: 0, bpm: DEFAULT_BPM }],
   timeSignature: { numerator: 4, denominator: 4 },
   tracks: [
     {
@@ -93,8 +101,12 @@ export interface ProjectState {
   addNotes: (trackId: string, notes: Note[]) => void;
   updateNotes: (trackId: string, updates: NoteUpdate[]) => void;
   deleteNotes: (trackId: string, ids: string[]) => void;
+  setTitle: (title: string) => void;
   setTimeSignature: (signature: TimeSignature) => void;
   setBpm: (bpm: number) => void;
+  addTempoEvent: (tick: number, bpm: number) => void;
+  replaceProject: (project: Project) => void;
+  appendTracks: (tracks: Track[]) => void;
   toggleTrackMute: (trackId: string) => void;
   toggleTrackSolo: (trackId: string) => void;
   addAudioTrack: (audio: AudioAssetInfo) => string;
@@ -155,13 +167,48 @@ export const useProjectStore = create<ProjectState>()(
             },
           };
         }),
+      setTitle: (title) =>
+        set((state) => ({
+          project: { ...state.project, title: title.trim() || "未命名工程" },
+        })),
       setTimeSignature: (timeSignature) =>
         set((state) => ({
           project: { ...state.project, timeSignature },
         })),
       setBpm: (bpm) =>
+        set((state) => {
+          const value = clamp(Math.round(bpm), 20, 300);
+          const tempoMap = normalizeTempoMap(
+            state.project.tempoMap.map((event) =>
+              event.tick === 0 ? { ...event, bpm: value } : event,
+            ),
+          );
+          return { project: { ...state.project, tempoMap } };
+        }),
+      addTempoEvent: (tick, bpm) =>
         set((state) => ({
-          project: { ...state.project, bpm: clamp(Math.round(bpm), 20, 300) },
+          project: {
+            ...state.project,
+            tempoMap: normalizeTempoMap([
+              ...state.project.tempoMap,
+              { tick: Math.max(0, Math.round(tick)), bpm },
+            ]),
+          },
+        })),
+      replaceProject: (project) =>
+        set({
+          project: {
+            ...project,
+            title: project.title?.trim() || "未命名工程",
+            tempoMap: normalizeTempoMap(project.tempoMap ?? []),
+          },
+        }),
+      appendTracks: (tracks) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: [...state.project.tracks, ...tracks],
+          },
         })),
       toggleTrackMute: (trackId) =>
         set((state) => ({

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Inspector } from "../components/Inspector";
 import { PianoRoll } from "../components/PianoRoll";
 import { StatusBar } from "../components/StatusBar";
+import { TempoMenu } from "../components/TempoMenu";
 import { TrackPanel } from "../components/TrackPanel";
 import { TransportBar } from "../components/TransportBar";
 import { useUiStore } from "../state/uiStore";
@@ -29,6 +30,7 @@ export function App() {
         <Inspector />
       </main>
       <StatusBar />
+      <TempoMenu />
     </div>
   );
 }

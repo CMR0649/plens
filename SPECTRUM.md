@@ -8,7 +8,7 @@
 - CQT 参数：每半音 3 bin，MIDI 21–108，共 264 bin；`bins_per_octave = 36`。
 - bin 中心按 `MIDI p - 1/3, p, p + 1/3` 排列；前端每个半音行固定消费 3 个 bin，不做整体拉伸或偏移。
 - 最低中心频率约 26.8 Hz，最高约 4.43 kHz；hop = 512；动态范围 80 dB。
-- frame 时间严格为 `index * hop / sample_rate`，与卷帘的 tick/秒换算共用 `secondsToTick`。
+- frame 时间严格为 `index * hop / sample_rate`，与卷帘的 tick/秒换算共用 `secondsToTick`；项目级 tempoMap 变化会同时改变卷帘与频谱的时间映射。
 - 矩阵为 u8、frame-major，0 为动态范围底，255 为峰值；元数据包含 `peakDb`、hop、采样率、MIDI 范围、bins per semitone。
 - 分析进度通过 `spectrum://progress` 事件上报；分析命令返回 `elapsedMs` 与 `cacheHit`。
 

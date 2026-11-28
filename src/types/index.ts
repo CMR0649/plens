@@ -3,6 +3,7 @@ export type {
   Note,
   Project,
   TimeSignature,
+  TempoEvent,
   Track,
   TrackKind,
   WaveformPeak,

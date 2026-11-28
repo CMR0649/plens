@@ -836,6 +836,16 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       const project = useProjectStore.getState().project;
       const track = getTrack(project, ui.selectedTrackId);
       const geom = geometry();
+
+      if (x >= geom.gridLeft && y < geom.gridTop) {
+        const tick = Math.max(
+          0,
+          Math.round(xToTick(x, ui.viewport, geom)),
+        );
+        ui.openTempoMenu(tick, event.clientX, event.clientY);
+        return;
+      }
+
       const hit = noteHitAt(x, y, track, ui.viewport, geom);
 
       if (!hit || !track) {

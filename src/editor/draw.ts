@@ -696,7 +696,7 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
       viewport,
       geometry,
       project.ppq,
-      project.bpm,
+      project.tempoMap,
     );
   }
 
@@ -710,7 +710,7 @@ export function drawPianoRoll(options: DrawPianoRollOptions): void {
       viewport,
       geometry,
       project.ppq,
-      project.bpm,
+      project.tempoMap,
     );
   }
 

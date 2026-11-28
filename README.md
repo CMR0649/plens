@@ -26,6 +26,7 @@ pnpm tauri dev
 - [快捷键与鼠标行为](SHORTCUTS.md)
 - [音频支持与限制](AUDIO.md)
 - [频谱图实现与精度](SPECTRUM.md)
+- [工程与 MIDI 文件格式](FILE_FORMATS.md)
 
 ## 常用命令
 
