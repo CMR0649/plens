@@ -5,8 +5,11 @@ import "./StatusBar.css";
 export function StatusBar() {
   const statusMessage = useUiStore((state) => state.statusMessage);
   const errorMessage = useUiStore((state) => state.errorMessage);
-  const zoomPercent = useUiStore((state) => state.zoomPercent);
+  const pixelsPerTick = useUiStore(
+    (state) => state.viewport.pixelsPerTick,
+  );
   const hasError = errorMessage !== null;
+  const zoomPercent = Math.round((pixelsPerTick / 0.12) * 100);
 
   return (
     <footer className="status-bar" aria-label="状态栏">

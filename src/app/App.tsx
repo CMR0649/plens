@@ -4,9 +4,11 @@ import { StatusBar } from "../components/StatusBar";
 import { TrackPanel } from "../components/TrackPanel";
 import { TransportBar } from "../components/TransportBar";
 import { useUiStore } from "../state/uiStore";
+import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
 import "./app.css";
 
 export function App() {
+  useKeyboardShortcuts();
   const pianoRollCollapsed = useUiStore((state) => state.pianoRollCollapsed);
 
   return (

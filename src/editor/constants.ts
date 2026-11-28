@@ -1,0 +1,13 @@
+export const KEYBOARD_WIDTH = 72;
+export const RULER_HEIGHT = 28;
+export const VELOCITY_LANE_HEIGHT = 88;
+export const MIN_ROW_HEIGHT = 8;
+export const MAX_ROW_HEIGHT = 40;
+export const MIN_PIXELS_PER_TICK = 0.02;
+export const MAX_PIXELS_PER_TICK = 4;
+export const NOTE_VERTICAL_PADDING = 0.13;
+export const MIN_NOTE_WIDTH = 4;
+export const INITIAL_TOP_PITCH = 80;
+export const PITCH_COUNT = 128;
+export const MIN_VELOCITY = 1;
+export const MAX_VELOCITY = 127;

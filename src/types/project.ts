@@ -11,7 +11,7 @@ export type TrackKind = "midi" | "audio";
 export interface Track {
   id: string;
   name: string;
-  /** CSS 颜色字符串；阶段 1 默认引用主题 token。 */
+  /** CSS 颜色字符串，通常引用主题 token。 */
   color: string;
   kind: TrackKind;
   notes: Note[];
@@ -21,8 +21,14 @@ export interface Track {
   solo: boolean;
 }
 
+export interface TimeSignature {
+  numerator: number;
+  denominator: number;
+}
+
 export interface Project {
   ppq: number;
   bpm: number;
+  timeSignature: TimeSignature;
   tracks: Track[];
 }
