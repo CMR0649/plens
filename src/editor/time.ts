@@ -32,6 +32,54 @@ export interface BarBeatTick {
   tick: number;
 }
 
+/** 将 1-based 小节号换算为 tick。 */
+export function barToTick(
+  bar: number,
+  ppq: number,
+  signature: TimeSignature,
+): number {
+  return Math.max(0, bar - 1) * ticksPerBar(ppq, signature);
+}
+
+/** 将 1-based 拍号换算为 tick。 */
+export function beatToTick(
+  beat: number,
+  ppq: number,
+  signature: TimeSignature,
+): number {
+  return Math.max(0, beat - 1) * ticksPerBeat(ppq, signature);
+}
+
+/** 将 1-based 小节、拍与拍内 tick 换算为绝对 tick。 */
+export function barBeatTickToTick(
+  position: BarBeatTick,
+  ppq: number,
+  signature: TimeSignature,
+): number {
+  const beatTicks = ticksPerBeat(ppq, signature);
+  return (
+    barToTick(position.bar, ppq, signature) +
+    Math.max(0, position.beat - 1) * beatTicks +
+    Math.max(0, position.tick)
+  );
+}
+
+export function tickToBar(
+  tick: number,
+  ppq: number,
+  signature: TimeSignature,
+): number {
+  return Math.max(0, tick) / ticksPerBar(ppq, signature);
+}
+
+export function tickToBeat(
+  tick: number,
+  ppq: number,
+  signature: TimeSignature,
+): number {
+  return Math.max(0, tick) / ticksPerBeat(ppq, signature);
+}
+
 export function tickToBarBeatTick(
   tick: number,
   ppq: number,
@@ -63,6 +111,10 @@ export function formatBarBeatTick(
 
 export function tickToSeconds(tick: number, ppq: number, bpm: number): number {
   return (tick / ppq) * (60 / bpm);
+}
+
+export function secondsToTick(seconds: number, ppq: number, bpm: number): number {
+  return (Math.max(0, seconds) * bpm * ppq) / 60;
 }
 
 export function formatTimeMs(tick: number, ppq: number, bpm: number): string {
