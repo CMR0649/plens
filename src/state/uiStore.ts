@@ -27,7 +27,8 @@ interface UiState {
   rollSnap: SnapId;
   activeTool: "select" | "pencil" | "scissors";
   ghostNotesVisible: boolean;
-  autoScroll: boolean;
+  autoScrollMode: "off" | "fixed" | "page";
+  pauseBehavior: "none" | "startAndView" | "startOnly";
   timeDisplayMode: TimeDisplayMode;
   metronomeEnabled: boolean;
   metronomeVolume: number;
@@ -40,7 +41,7 @@ interface UiState {
   tempoMenu: { tick: number; x: number; y: number } | null;
   trackAreaRatio: number;
   inspectorOpen: boolean;
-  spectrumSettingsOpen: boolean;
+  settingsOpen: boolean;
   aboutOpen: boolean;
   pianoRollCollapsed: boolean;
   viewport: Viewport;
@@ -53,10 +54,14 @@ interface UiState {
   setRollSnap: (snap: SnapId) => void;
   setActiveTool: (tool: "select" | "pencil" | "scissors") => void;
   toggleGhostNotes: () => void;
+  setAutoScrollMode: (mode: "off" | "fixed" | "page") => void;
   toggleAutoScroll: () => void;
+  setPauseBehavior: (behavior: "none" | "startAndView" | "startOnly") => void;
   setTrackAreaRatio: (ratio: number) => void;
   toggleInspector: (open?: boolean) => void;
-  setSpectrumSettingsOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
+  autoScrollBoundary: number;
+  setAutoScrollBoundary: (value: number) => void;
   setAboutOpen: (open: boolean) => void;
   toggleTimeDisplayMode: () => void;
   toggleMetronome: () => void;
@@ -84,7 +89,8 @@ export const useUiStore = create<UiState>((set) => ({
   rollSnap: "1/8",
   activeTool: "select",
   ghostNotesVisible: true,
-  autoScroll: true,
+  autoScrollMode: "page",
+  pauseBehavior: "none",
   timeDisplayMode: "bars",
   metronomeEnabled: false,
   metronomeVolume: 0.6,
@@ -97,7 +103,8 @@ export const useUiStore = create<UiState>((set) => ({
   tempoMenu: null,
   trackAreaRatio: 0.37,
   inspectorOpen: false,
-  spectrumSettingsOpen: false,
+  settingsOpen: false,
+  autoScrollBoundary: 0.8,
   aboutOpen: false,
   pianoRollCollapsed: false,
   viewport: INITIAL_VIEWPORT,
@@ -121,8 +128,12 @@ export const useUiStore = create<UiState>((set) => ({
   setActiveTool: (activeTool) => set({ activeTool }),
   toggleGhostNotes: () =>
     set((state) => ({ ghostNotesVisible: !state.ghostNotesVisible })),
+  setAutoScrollMode: (autoScrollMode) => set({ autoScrollMode }),
   toggleAutoScroll: () =>
-    set((state) => ({ autoScroll: !state.autoScroll })),
+    set((state) => ({
+      autoScrollMode: state.autoScrollMode === "off" ? "page" : "off",
+    })),
+  setPauseBehavior: (pauseBehavior) => set({ pauseBehavior }),
   toggleTimeDisplayMode: () =>
     set((state) => ({
       timeDisplayMode: state.timeDisplayMode === "bars" ? "time" : "bars",
@@ -146,8 +157,9 @@ export const useUiStore = create<UiState>((set) => ({
     set((state) => ({
       inspectorOpen: open === undefined ? !state.inspectorOpen : open,
     })),
-  setSpectrumSettingsOpen: (spectrumSettingsOpen) =>
-    set({ spectrumSettingsOpen }),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setAutoScrollBoundary: (autoScrollBoundary) =>
+    set({ autoScrollBoundary: Math.min(1, Math.max(0.4, autoScrollBoundary)) }),
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),
   openTempoMenu: (tick, x, y) => set({ tempoMenu: { tick, x, y } }),
   closeTempoMenu: () => set({ tempoMenu: null }),

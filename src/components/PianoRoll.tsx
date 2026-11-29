@@ -46,7 +46,7 @@ export function PianoRoll() {
   const loopEnabled = useUiStore((state) => state.loopEnabled);
   const loopStartTick = useUiStore((state) => state.loopStartTick);
   const loopEndTick = useUiStore((state) => state.loopEndTick);
-  const autoScroll = useUiStore((state) => state.autoScroll);
+  const autoScrollMode = useUiStore((state) => state.autoScrollMode);
   const toggleAutoScroll = useUiStore((state) => state.toggleAutoScroll);
   const track = useProjectStore((state) =>
     state.project.tracks.find((entry) => entry.id === selectedTrackId),
@@ -99,10 +99,12 @@ export function PianoRoll() {
           </Button>
           <Button
             className={
-              autoScroll ? "tb-button tb-button--active" : "tb-button"
+              autoScrollMode !== "off"
+                ? "tb-button tb-button--active"
+                : "tb-button"
             }
             aria-label="自动滚动"
-            aria-pressed={autoScroll}
+            aria-pressed={autoScrollMode !== "off"}
             onPress={toggleAutoScroll}
           >
             <ArrowRightToLine size={15} strokeWidth={1.8} />

@@ -148,9 +148,7 @@ export function MenuBar() {
   const toggleInspector = useUiStore((state) => state.toggleInspector);
   const ghostNotesVisible = useUiStore((state) => state.ghostNotesVisible);
   const toggleGhostNotes = useUiStore((state) => state.toggleGhostNotes);
-  const setSpectrumSettingsOpen = useUiStore(
-    (state) => state.setSpectrumSettingsOpen,
-  );
+  const setSettingsOpen = useUiStore((state) => state.setSettingsOpen);
   const aboutOpen = useUiStore((state) => state.aboutOpen);
   const setAboutOpen = useUiStore((state) => state.setAboutOpen);
   const setErrorMessage = useUiStore((state) => state.setErrorMessage);
@@ -265,8 +263,8 @@ export function MenuBar() {
           label="设置"
           items={[
             {
-              label: "频谱设置",
-              action: () => setSpectrumSettingsOpen(true),
+              label: "设置…",
+              action: () => setSettingsOpen(true),
             },
           ]}
         />

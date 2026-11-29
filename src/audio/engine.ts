@@ -812,8 +812,25 @@ class AudioEngine {
     this.clearScheduler();
     this.allNotesOff();
     this.stopAllSources();
-    useUiStore.getState().setIsPlaying(false);
-    useUiStore.getState().setPlayheadTick(position);
+    const ui = useUiStore.getState();
+    ui.setIsPlaying(false);
+
+    if (ui.pauseBehavior === "none") {
+      ui.setPlayheadTick(position);
+      return;
+    }
+
+    ui.setPlayheadTick(this.lastStartTick);
+    if (ui.pauseBehavior === "startAndView") {
+      const visibleTicks = Math.max(
+        1,
+        (window.innerWidth - 78) / ui.viewport.pixelsPerTick,
+      );
+      ui.setViewport({
+        ...ui.viewport,
+        scrollX: Math.max(0, this.lastStartTick - visibleTicks * 0.15),
+      });
+    }
   }
 
   stop(): void {

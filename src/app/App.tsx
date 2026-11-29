@@ -6,7 +6,7 @@ import { PianoRoll } from "../components/PianoRoll";
 import { BottomBar } from "../components/BottomBar";
 import { TrackInspector } from "../components/TrackInspector";
 import { TempoMenu } from "../components/TempoMenu";
-import { SpectrumSettings } from "../components/SpectrumSettings";
+import { SettingsDialog } from "../components/SettingsDialog";
 import { setupAudioDrop } from "../audio/importAudio";
 import { startMeterLoop } from "../audio/meterStore";
 import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
@@ -18,7 +18,8 @@ export function App() {
   useKeyboardShortcuts();
   const trackAreaRatio = useUiStore((state) => state.trackAreaRatio);
   const setTrackAreaRatio = useUiStore((state) => state.setTrackAreaRatio);
-  const autoScroll = useUiStore((state) => state.autoScroll);
+  const autoScrollMode = useUiStore((state) => state.autoScrollMode);
+  const autoScrollBoundary = useUiStore((state) => state.autoScrollBoundary);
   const isPlaying = useUiStore((state) => state.isPlaying);
   const playheadTick = useUiStore((state) => state.playheadTick);
   const viewport = useUiStore((state) => state.viewport);
@@ -28,7 +29,7 @@ export function App() {
   useEffect(() => setupAudioDrop(), []);
   useEffect(() => startMeterLoop(), []);
   useEffect(() => {
-    if (!autoScroll || !isPlaying) {
+    if (autoScrollMode === "off" || !isPlaying) {
       return;
     }
     const visibleTicks = Math.max(
@@ -36,17 +37,29 @@ export function App() {
       (window.innerWidth - KEYBOARD_WIDTH - 18) / viewport.pixelsPerTick,
     );
     const relative = playheadTick - viewport.scrollX;
-    if (relative < 0 || relative > visibleTicks * 0.8) {
+
+    if (autoScrollMode === "fixed") {
+      if (relative > visibleTicks * 0.25) {
+        setViewport({
+          ...viewport,
+          scrollX: Math.max(0, playheadTick - visibleTicks * 0.25),
+        });
+      }
+      return;
+    }
+
+    if (relative < 0 || relative > visibleTicks * autoScrollBoundary) {
       setViewport({
         ...viewport,
         scrollX: Math.max(0, playheadTick - visibleTicks * 0.15),
       });
     }
   }, [
-    autoScroll,
+    autoScrollMode,
     isPlaying,
     playheadTick,
     viewport,
+    autoScrollBoundary,
     viewport.pixelsPerTick,
     viewport.scrollX,
     setViewport,
@@ -124,7 +137,7 @@ export function App() {
       <BottomBar />
       <TrackInspector />
       <TempoMenu />
-      <SpectrumSettings />
+      <SettingsDialog />
     </div>
   );
 }

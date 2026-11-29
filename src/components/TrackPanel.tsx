@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
-import { AudioWaveform, Music2, Plus, SlidersHorizontal } from "lucide-react";
+import {
+  AudioWaveform,
+  Minus,
+  Music2,
+  Plus,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import type { Project, Track } from "../types";
 import type { WaveformPeak } from "../types";
 import { useProjectStore } from "../state/projectStore";
@@ -16,6 +23,7 @@ import { MidiTrackMenu } from "./MidiTrackMenu";
 import { TimeRuler } from "./TimeRuler";
 import { MixSlider } from "./MixSlider";
 import { TrackAddMenu } from "./TrackAddMenu";
+import { TimelineScrollbar } from "./TimelineScrollbar";
 import "./TrackPanel.css";
 
 const TRACK_HEIGHT = 110;
@@ -520,30 +528,98 @@ function TrackRow({
 export function TrackPanel() {
   const project = useProjectStore((state) => state.project);
   const playheadTick = useUiStore((state) => state.playheadTick);
+  const viewport = useUiStore((state) => state.viewport);
+  const setViewport = useUiStore((state) => state.setViewport);
+  const panelRef = useRef<HTMLElement>(null);
   const [menu, setMenu] = useState<{ track: Track; x: number; y: number } | null>(null);
   const [addMenu, setAddMenu] = useState<{ x: number; y: number } | null>(null);
   const midiTracks = project.tracks.filter((track) => track.kind === "midi");
 
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) {
+      return;
+    }
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      const ui = useUiStore.getState();
+      if (event.ctrlKey || event.metaKey) {
+        const factor = Math.exp(-event.deltaY * 0.0015);
+        const next = Math.min(
+          4,
+          Math.max(0.002, ui.viewport.pixelsPerTick * factor),
+        );
+        ui.setViewport({ ...ui.viewport, pixelsPerTick: next });
+      } else {
+        const delta = (event.deltaY || event.deltaX) / ui.viewport.pixelsPerTick;
+        ui.setViewport({
+          ...ui.viewport,
+          scrollX: Math.max(0, ui.viewport.scrollX + delta),
+        });
+      }
+    };
+    panel.addEventListener("wheel", onWheel, { passive: false });
+    return () => panel.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const zoom = (factor: number) => {
+    const next = Math.min(
+      4,
+      Math.max(0.002, viewport.pixelsPerTick * factor),
+    );
+    setViewport({ ...viewport, pixelsPerTick: next });
+  };
+
   return (
-    <section className="track-panel">
+    <section className="track-panel" ref={panelRef}>
       <div className="track-panel__top">
         <div className="track-panel__corner">
           <span>音轨</span>
-          <Button
-            className="track-add"
-            aria-label="添加音轨"
-            onPress={() => {
-              const rect = document
-                .querySelector(".track-add")
-                ?.getBoundingClientRect();
-              setAddMenu({
-                x: rect?.right ?? 8,
-                y: rect?.bottom ?? 8,
-              });
-            }}
-          >
-            <Plus size={13} strokeWidth={2} />
-          </Button>
+          <div className="track-panel__corner-actions">
+            <div className="track-zoom">
+              <button
+                className="track-zoom__button"
+                aria-label="水平缩小"
+                onClick={() => zoom(0.8)}
+              >
+                <Minus size={11} />
+              </button>
+              <button
+                className="track-zoom__button"
+                aria-label="水平重置"
+                onClick={() =>
+                  setViewport({ ...viewport, pixelsPerTick: 0.175, scrollX: 0 })
+                }
+              >
+                <RotateCcw size={10} />
+              </button>
+              <button
+                className="track-zoom__button"
+                aria-label="水平放大"
+                onClick={() => zoom(1.25)}
+              >
+                <Plus size={11} />
+              </button>
+            </div>
+            <Button
+              className="track-add"
+              aria-label="添加音轨"
+              onPress={() => {
+                const rect = document
+                  .querySelector(".track-add")
+                  ?.getBoundingClientRect();
+                setAddMenu({
+                  x: rect?.right ?? 8,
+                  y: rect?.bottom ?? 8,
+                });
+              }}
+            >
+              <Plus size={13} strokeWidth={2} />
+            </Button>
+          </div>
         </div>
         <TimeRuler height={28} barWidth={2} />
       </div>
@@ -579,6 +655,10 @@ export function TrackPanel() {
             onMenu={(target, x, y) => setMenu({ track: target, x, y })}
           />
         ))}
+      </div>
+      <div className="track-panel__hscroll">
+        <div className="track-panel__hscroll-spacer" />
+        <TimelineScrollbar />
       </div>
 
       {addMenu ? (

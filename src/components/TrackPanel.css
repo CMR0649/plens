@@ -315,3 +315,45 @@
   background: var(--bg-track-lane);
   touch-action: none;
 }
+
+.track-panel__corner-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.track-zoom {
+  display: flex;
+  gap: 1px;
+}
+
+.track-zoom__button {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+  background: var(--btn-face);
+  color: var(--text-secondary);
+}
+
+.track-zoom__button:hover {
+  background: var(--btn-face-hover);
+  color: var(--text-primary);
+}
+
+.track-panel__hscroll {
+  display: grid;
+  flex: 0 0 22px;
+  min-height: 22px;
+  grid-template-columns: var(--track-header-total) minmax(0, 1fr);
+  border-top: 1px solid var(--separator);
+  background: var(--bg-track-header-alt);
+}
+
+.track-panel__hscroll-spacer {
+  border-right: 1px solid var(--separator);
+  background: var(--bg-track-header-alt);
+}
