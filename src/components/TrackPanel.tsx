@@ -5,7 +5,6 @@ import type { Project, Track } from "../types";
 import type { WaveformPeak } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
-import { openAudioFilesDialog } from "../audio/importAudio";
 import { audioEngine } from "../audio/engine";
 import { dbToGain, formatDb, formatPan, gainToDb } from "../audio/levels";
 import { resolveCssColor } from "../editor/theme";
@@ -16,6 +15,7 @@ import { SpectrumMenu } from "./SpectrumMenu";
 import { MidiTrackMenu } from "./MidiTrackMenu";
 import { TimeRuler } from "./TimeRuler";
 import { MixSlider } from "./MixSlider";
+import { TrackAddMenu } from "./TrackAddMenu";
 import "./TrackPanel.css";
 
 const TRACK_HEIGHT = 110;
@@ -485,6 +485,7 @@ export function TrackPanel() {
   const project = useProjectStore((state) => state.project);
   const playheadTick = useUiStore((state) => state.playheadTick);
   const [menu, setMenu] = useState<{ track: Track; x: number; y: number } | null>(null);
+  const [addMenu, setAddMenu] = useState<{ x: number; y: number } | null>(null);
   const midiTracks = project.tracks.filter((track) => track.kind === "midi");
 
   return (
@@ -494,8 +495,16 @@ export function TrackPanel() {
           <span>音轨</span>
           <Button
             className="track-add"
-            aria-label="导入音频"
-            onPress={() => void openAudioFilesDialog()}
+            aria-label="添加音轨"
+            onPress={() => {
+              const rect = document
+                .querySelector(".track-add")
+                ?.getBoundingClientRect();
+              setAddMenu({
+                x: rect?.right ?? 8,
+                y: rect?.bottom ?? 8,
+              });
+            }}
           >
             <Plus size={13} strokeWidth={2} />
           </Button>
@@ -535,6 +544,14 @@ export function TrackPanel() {
           />
         ))}
       </div>
+
+      {addMenu ? (
+        <TrackAddMenu
+          x={addMenu.x}
+          y={addMenu.y}
+          onClose={() => setAddMenu(null)}
+        />
+      ) : null}
 
       {menu ? (
         menu.track.kind === "audio" ? (

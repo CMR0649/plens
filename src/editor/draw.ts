@@ -397,7 +397,7 @@ function drawKeyboard(
 
     if (black) {
       ctx.fillStyle = active ? palette.accent : palette.keyBlack;
-      ctx.fillRect(0, y, Math.round(geometry.gridLeft * 0.52), height * 0.62);
+      ctx.fillRect(0, y, Math.round(geometry.gridLeft * 0.52), height);
     } else if (active) {
       ctx.fillStyle = palette.accent;
       ctx.fillRect(0, y, geometry.gridLeft, height);

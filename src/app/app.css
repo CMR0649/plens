@@ -21,16 +21,29 @@
   display: flex;
   flex: 0 1 37%;
   min-height: 280px;
-  max-height: 72%;
+  max-height: 88%;
   overflow: hidden;
 }
 
 .app-splitter {
-  flex: 0 0 3px;
+  position: relative;
+  flex: 0 0 6px;
   border-top: 1px solid var(--separator);
   border-bottom: 1px solid var(--separator);
   background: var(--bg-track-header-alt);
   cursor: row-resize;
+  touch-action: none;
+}
+
+.app-splitter::after {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  width: 38px;
+  height: 1px;
+  background: var(--text-dim);
+  content: "";
+  transform: translateX(-50%);
 }
 
 .app-splitter:hover {

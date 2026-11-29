@@ -11,16 +11,46 @@ import { setupAudioDrop } from "../audio/importAudio";
 import { startMeterLoop } from "../audio/meterStore";
 import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
 import { useUiStore } from "../state/uiStore";
+import { KEYBOARD_WIDTH } from "../editor/constants";
 import "./app.css";
 
 export function App() {
   useKeyboardShortcuts();
   const trackAreaRatio = useUiStore((state) => state.trackAreaRatio);
   const setTrackAreaRatio = useUiStore((state) => state.setTrackAreaRatio);
+  const autoScroll = useUiStore((state) => state.autoScroll);
+  const isPlaying = useUiStore((state) => state.isPlaying);
+  const playheadTick = useUiStore((state) => state.playheadTick);
+  const viewport = useUiStore((state) => state.viewport);
+  const setViewport = useUiStore((state) => state.setViewport);
   const workspaceRef = useRef<HTMLElement>(null);
 
   useEffect(() => setupAudioDrop(), []);
   useEffect(() => startMeterLoop(), []);
+  useEffect(() => {
+    if (!autoScroll || !isPlaying) {
+      return;
+    }
+    const visibleTicks = Math.max(
+      1,
+      (window.innerWidth - KEYBOARD_WIDTH - 18) / viewport.pixelsPerTick,
+    );
+    const relative = playheadTick - viewport.scrollX;
+    if (relative < 0 || relative > visibleTicks * 0.8) {
+      setViewport({
+        ...viewport,
+        scrollX: Math.max(0, playheadTick - visibleTicks * 0.15),
+      });
+    }
+  }, [
+    autoScroll,
+    isPlaying,
+    playheadTick,
+    viewport,
+    viewport.pixelsPerTick,
+    viewport.scrollX,
+    setViewport,
+  ]);
   useEffect(() => {
     const allowTextTarget = (target: EventTarget | null) =>
       target instanceof Element &&

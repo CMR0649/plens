@@ -231,6 +231,22 @@ export function MenuBar() {
           label="音轨"
           items={[
             {
+              label: "新建音轨",
+              action: () => {
+                const id = useProjectStore.getState().addEmptyMidiTrack();
+                useUiStore.getState().setSelectedTrack(id);
+                setErrorMessage(null);
+              },
+            },
+            {
+              label: "新建伴奏轨",
+              action: () => {
+                void openAudioFilesDialog().catch((error: unknown) => {
+                  setErrorMessage(String(error));
+                });
+              },
+            },
+            {
               label: "导入音频…",
               action: () => {
                 void openAudioFilesDialog().catch((error: unknown) => {

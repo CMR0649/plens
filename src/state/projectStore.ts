@@ -75,6 +75,7 @@ export interface ProjectState {
   toggleTrackMute: (trackId: string) => void;
   toggleTrackSolo: (trackId: string) => void;
   addAudioTrack: (audio: AudioAssetInfo) => string;
+  addEmptyMidiTrack: () => string;
   moveAudioTrack: (trackId: string, deltaTick: number) => void;
   bindAudioTrack: (trackId: string, midiTrackId: string | null) => void;
   setTrackGain: (trackId: string, gain: number) => void;
@@ -194,6 +195,36 @@ export const useProjectStore = create<ProjectState>()(
             ),
           },
         })),
+      addEmptyMidiTrack: () => {
+        const id = `track-${createNoteId()}`;
+        let name = "";
+        set((state) => {
+          const midiCount = state.project.tracks.filter(
+            (track) => track.kind === "midi",
+          ).length;
+          name = `轨道 ${midiCount + 1}`;
+          return {
+            project: {
+              ...state.project,
+              tracks: [
+                ...state.project.tracks,
+                {
+                  id,
+                  name,
+                  color: "var(--track-blue)",
+                  kind: "midi",
+                  notes: [],
+                  gain: 1,
+                  pan: 0,
+                  mute: false,
+                  solo: false,
+                },
+              ],
+            },
+          };
+        });
+        return id;
+      },
       addAudioTrack: (audio) => {
         const id = `track-${createNoteId()}`;
         const colors = ["var(--track-blue)"];

@@ -1,7 +1,9 @@
 import { Button } from "react-aria-components";
 import {
+  ArrowRightToLine,
   MousePointer2,
   Pencil,
+  Repeat2,
   Scissors,
   SlidersHorizontal,
 } from "lucide-react";
@@ -9,6 +11,7 @@ import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
 import { SNAP_OPTIONS, type SnapId } from "../editor/snap";
 import { CompactSelect } from "./CompactSelect";
+import { audioEngine } from "../audio/engine";
 import { PianoRollCanvas } from "./PianoRollCanvas";
 import { TimeRuler } from "./TimeRuler";
 import { PianoVerticalScrollbar } from "./PianoVerticalScrollbar";
@@ -40,6 +43,11 @@ export function PianoRoll() {
   const setRollSnap = useUiStore((state) => state.setRollSnap);
   const toggleInspector = useUiStore((state) => state.toggleInspector);
   const selectedTrackId = useUiStore((state) => state.selectedTrackId);
+  const loopEnabled = useUiStore((state) => state.loopEnabled);
+  const loopStartTick = useUiStore((state) => state.loopStartTick);
+  const loopEndTick = useUiStore((state) => state.loopEndTick);
+  const autoScroll = useUiStore((state) => state.autoScroll);
+  const toggleAutoScroll = useUiStore((state) => state.toggleAutoScroll);
   const track = useProjectStore((state) =>
     state.project.tracks.find((entry) => entry.id === selectedTrackId),
   );
@@ -75,6 +83,30 @@ export function PianoRoll() {
             onChange={(value) => setRollSnap(value as SnapId)}
             className="toolbar-select"
           />
+        </div>
+
+        <div className="piano-toolbar__transport">
+          <Button
+            className={
+              loopEnabled ? "tb-button tb-button--active" : "tb-button"
+            }
+            aria-label="循环"
+            aria-pressed={loopEnabled}
+            isDisabled={loopEndTick <= loopStartTick}
+            onPress={() => audioEngine.toggleLoop()}
+          >
+            <Repeat2 size={15} strokeWidth={1.8} />
+          </Button>
+          <Button
+            className={
+              autoScroll ? "tb-button tb-button--active" : "tb-button"
+            }
+            aria-label="自动滚动"
+            aria-pressed={autoScroll}
+            onPress={toggleAutoScroll}
+          >
+            <ArrowRightToLine size={15} strokeWidth={1.8} />
+          </Button>
         </div>
 
         <div className="piano-toolbar__track">

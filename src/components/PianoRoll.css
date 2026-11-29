@@ -29,6 +29,11 @@
   gap: 6px;
 }
 
+.piano-toolbar__transport {
+  display: flex;
+  gap: 4px;
+}
+
 .piano-toolbar__track {
   display: flex;
   min-width: 0;

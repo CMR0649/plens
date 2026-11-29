@@ -27,6 +27,7 @@ interface UiState {
   rollSnap: SnapId;
   activeTool: "select" | "pencil" | "scissors";
   ghostNotesVisible: boolean;
+  autoScroll: boolean;
   timeDisplayMode: TimeDisplayMode;
   metronomeEnabled: boolean;
   metronomeVolume: number;
@@ -52,6 +53,7 @@ interface UiState {
   setRollSnap: (snap: SnapId) => void;
   setActiveTool: (tool: "select" | "pencil" | "scissors") => void;
   toggleGhostNotes: () => void;
+  toggleAutoScroll: () => void;
   setTrackAreaRatio: (ratio: number) => void;
   toggleInspector: (open?: boolean) => void;
   setSpectrumSettingsOpen: (open: boolean) => void;
@@ -82,6 +84,7 @@ export const useUiStore = create<UiState>((set) => ({
   rollSnap: "1/8",
   activeTool: "select",
   ghostNotesVisible: true,
+  autoScroll: true,
   timeDisplayMode: "bars",
   metronomeEnabled: false,
   metronomeVolume: 0.6,
@@ -118,6 +121,8 @@ export const useUiStore = create<UiState>((set) => ({
   setActiveTool: (activeTool) => set({ activeTool }),
   toggleGhostNotes: () =>
     set((state) => ({ ghostNotesVisible: !state.ghostNotesVisible })),
+  toggleAutoScroll: () =>
+    set((state) => ({ autoScroll: !state.autoScroll })),
   toggleTimeDisplayMode: () =>
     set((state) => ({
       timeDisplayMode: state.timeDisplayMode === "bars" ? "time" : "bars",
