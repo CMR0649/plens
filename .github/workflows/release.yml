@@ -1,25 +1,28 @@
-name: Release
+name: Build executables
 
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    name: release (${{ matrix.os }})
+  build:
+    name: build (${{ matrix.target }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-22.04
-            args: "--bundles deb,appimage"
+            target: linux-x86_64
+            binary: src-tauri/target/release/plens
           - os: windows-latest
-            args: "--bundles nsis,msi"
+            target: windows-x86_64
+            binary: src-tauri/target/release/plens.exe
           - os: macos-latest
-            args: "--bundles dmg,app"
+            target: macos-arm64
+            binary: src-tauri/target/release/plens
 
     steps:
       - uses: actions/checkout@v4
@@ -55,13 +58,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: pnpm tauri build --no-bundle
+
+      - uses: actions/upload-artifact@v4
         with:
-          tagName: v__VERSION__
-          releaseName: "PitchLens v__VERSION__"
-          releaseBody: "首个公开版本。详见 RELEASE_NOTES.md。"
-          releaseDraft: false
-          prerelease: false
-          args: ${{ matrix.args }}
+          name: pitchlens-${{ matrix.target }}
+          path: ${{ matrix.binary }}
+          if-no-files-found: error
