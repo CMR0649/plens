@@ -106,8 +106,8 @@ pnpm test:ui
 
 ## CI 与发布
 
-- `.github/workflows/ci.yml`：Linux / Windows / macOS 三平台运行类型检查、前端构建、Rust 测试与 Tauri 编译（`--no-bundle`）。
-- `.github/workflows/release.yml`：推送 `v*` tag 或手动触发时，三平台构建并发布安装包。
+- `.github/workflows/ci.yml`：手动触发的 Linux / Windows / macOS 三平台类型检查、前端构建、Rust 测试与 Tauri 编译（`--no-bundle`）。
+- `.github/workflows/release.yml`：仅手动触发，三平台构建并发布安装包；不监听 push / tag。
 - 版本号：`0.1.0`；发布 tag：`v0.1.0`。
 - Release notes：[RELEASE_NOTES.md](RELEASE_NOTES.md)。
 

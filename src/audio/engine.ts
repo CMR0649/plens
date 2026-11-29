@@ -211,15 +211,19 @@ class AudioEngine {
   private timelineAt(now = this.context?.currentTime ?? 0): {
     tick: number;
     seconds: number;
+    continuousTick: number;
+    continuousSeconds: number;
   } {
     const project = useProjectStore.getState().project;
     const ui = useUiStore.getState();
     const elapsed = Math.max(0, now - this.startContextTime);
-    let tick = secondsToTick(
-      this.startSeconds + elapsed,
+    const continuousSeconds = this.startSeconds + elapsed;
+    const continuousTick = secondsToTick(
+      continuousSeconds,
       project.ppq,
       project.tempoMap,
     );
+    let tick = continuousTick;
 
     if (ui.loopEnabled && ui.loopEndTick > ui.loopStartTick) {
       const length = ui.loopEndTick - ui.loopStartTick;
@@ -232,6 +236,8 @@ class AudioEngine {
     return {
       tick,
       seconds: tickToSeconds(tick, project.ppq, project.tempoMap),
+      continuousTick,
+      continuousSeconds,
     };
   }
 
@@ -580,8 +586,8 @@ class AudioEngine {
     const now = this.context.currentTime;
     const contextBase = Math.max(now, this.startContextTime);
     const timeline = this.timelineAt(contextBase);
-    const continuousTick = timeline.tick;
-    const currentSeconds = timeline.seconds;
+    const continuousTick = timeline.continuousTick;
+    const currentSeconds = timeline.continuousSeconds;
     const windowEndTick = secondsToTick(
       currentSeconds + LOOKAHEAD_SECONDS,
       project.ppq,
