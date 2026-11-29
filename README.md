@@ -6,21 +6,6 @@
 
 PitchLens 是开源扒谱辅助工具：在同一个桌面工作台里完成多轨 MIDI 编辑、音频对齐、可对齐钢琴卷帘的频谱叠加，以及工程与 MIDI 导入导出。
 
-![PitchLens：钢琴卷帘与频谱叠加](docs/assets/pitchlens-spectrum.png)
-
-*真实运行截图：本地 10 秒音频的 CQT 频谱叠加在钢琴卷帘下方；音高、时间与小节线共用同一 tempoMap。*
-
-## 特性
-
-- **多轨 MIDI 编辑**：piano roll 选择/铅笔/剪刀工具、独立卷帘 GRID、拖动/复制/裁剪、撤销重做、Ghost notes、音名标注。
-- **多轨音频**：WAV / MP3 / FLAC / OGG 导入，播放、混音、音量/声像、循环、节拍器、每轨与 MAIN 电平表。
-- **频谱叠加**：Rust cqt-rs 计算 CQT，固定青色热力图，与卷帘的时间/音高共用 `tempoMap`；支持透明度设置。
-- **工程文件**：`.plpf` 默认工程格式（zip + `project.json`），可选嵌入音频；支持外部音频引用。
-- **MIDI**：SMF format 0/1 导入、轨道映射预览、严格 track+channel 配对、导入/导出与异常校验；导出 format 1 + tempo map。
-- **编辑体验**：可拖拽高度的钢琴卷帘；轨道区与卷帘共享缩放和横向滚动条；循环/自动滚动开关；新建音轨/伴奏轨；独立设置弹窗；tempoMap、拍号、轨道颜色、轨道属性抽屉、底部状态/进度、1280×800 起的最小窗口。
-- **启动状态**：启动即加载空工程（无示例音符），不写入无用的临时文件。
-- **深色界面**：VOCALOID6 风格双灰系、纯黑读数、亮底深钮、无阴影/无渐变。
-
 ## 技术栈
 
 | 层 | 技术 |
@@ -32,7 +17,7 @@ PitchLens 是开源扒谱辅助工具：在同一个桌面工作台里完成多�
 
 ## 开发环境
 
-本仓库在 Linux 上实测使用：
+本仓库在 Linux 上使用：
 
 - Node.js **26.13.1**（`package.json` 支持 `^20.19.0 || >=22.12.0`）
 - pnpm **12.23.0**
@@ -67,7 +52,7 @@ pnpm tauri dev
 pnpm build:desktop
 ```
 
-该脚本先执行 `pnpm typecheck`，再执行 `pnpm tauri build --no-bundle`，只生成当前平台的可执行文件，不生成安装包：
+该脚本先执行 `pnpm typecheck`，再执行 `pnpm tauri build --no-bundle`，生成当前平台的可执行文件
 
 - Linux：`src-tauri/target/release/plens`
 - Windows：`src-tauri/target/release/plens.exe`
@@ -87,7 +72,7 @@ pnpm tauri build --bundles deb
 ./src-tauri/target/release/plens
 ```
 
-CI 使用相同方式，为 Linux x86_64、Windows x86_64、macOS arm64 生成可执行文件。
+也可以使用 GitHub Actions 构建
 
 ### 检查与测试
 
@@ -104,27 +89,11 @@ cargo test --manifest-path src-tauri/Cargo.toml --lib
 pnpm test:ui
 ```
 
-## CI 与发布
-
-- `.github/workflows/ci.yml`：手动触发的 Linux / Windows / macOS 三平台类型检查、前端构建、Rust 测试与 Tauri 编译（`--no-bundle`）。
-- `.github/workflows/release.yml`：仅手动触发，构建 Linux / Windows / macOS 可执行文件并作为 Actions artifacts 上传；不监听 push / tag。
-- 版本号：`0.1.0`；发布 tag：`v0.1.0`。
-- Release notes：[RELEASE_NOTES.md](RELEASE_NOTES.md)。
-
 ## 文档
 
 - [快捷键与鼠标行为](SHORTCUTS.md)
-- [音频支持与限制](AUDIO.md)
-- [频谱图实现与精度](SPECTRUM.md)
 - [工程与 MIDI 文件格式](FILE_FORMATS.md)
 - [架构与 IPC 表](ARCHITECTURE.md)
-- [界面规格](docs/UI-SPEC.md)
-
-## 已知限制
-
-- AI 辅助扒谱候选音符不在 0.1.0 中；当前频谱层用于人工扒谱对齐与读谱。
-- 系统文件选择/保存对话框和部分平台安装包尚未由自动化测试覆盖。
-- macOS / Windows 构建由 CI 工作流定义，本机未实测对应平台安装包。
 
 ## License
 
