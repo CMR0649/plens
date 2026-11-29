@@ -8,8 +8,6 @@ import {
   NOTE_VERTICAL_PADDING,
   PITCH_COUNT,
   KEYBOARD_WIDTH,
-  RULER_HEIGHT,
-  VELOCITY_LANE_HEIGHT,
 } from "./constants";
 import type { Note } from "../types";
 
@@ -37,8 +35,7 @@ export function clamp(value: number, min: number, max: number): number {
 
 export function getGeometry(width: number, height: number): CanvasGeometry {
   const gridLeft = KEYBOARD_WIDTH;
-  const gridTop = RULER_HEIGHT;
-  const velocityHeight = Math.min(VELOCITY_LANE_HEIGHT, Math.max(52, height * 0.2));
+  const gridTop = 0;
 
   return {
     width,
@@ -46,9 +43,9 @@ export function getGeometry(width: number, height: number): CanvasGeometry {
     gridLeft,
     gridTop,
     gridWidth: Math.max(0, width - gridLeft),
-    gridHeight: Math.max(0, height - gridTop - velocityHeight),
-    velocityTop: Math.max(gridTop, height - velocityHeight),
-    velocityHeight: Math.max(0, Math.min(velocityHeight, height - gridTop)),
+    gridHeight: height,
+    velocityTop: height,
+    velocityHeight: 0,
   };
 }
 

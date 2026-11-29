@@ -92,7 +92,7 @@ export function quantizeSelection(): void {
   }
 
   const ui = useUiStore.getState();
-  const snapTicks = snapTicksFor(ui.snap, useProjectStore.getState().project.ppq);
+  const snapTicks = snapTicksFor(ui.rollSnap, useProjectStore.getState().project.ppq);
 
   if (!snapTicks) {
     return;

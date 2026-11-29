@@ -1,0 +1,63 @@
+.track-context-menu {
+  position: fixed;
+  z-index: 45;
+  display: flex;
+  width: 248px;
+  flex-direction: column;
+  padding: 5px;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+  background: var(--bg-track-header);
+}
+
+.track-context-menu__title {
+  overflow: hidden;
+  padding: 6px 8px;
+  color: var(--text-primary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track-context-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-align: left;
+}
+
+.track-context-menu__item:hover {
+  background: var(--btn-face-hover);
+  color: var(--text-primary);
+}
+
+.track-context-menu__label {
+  padding: 7px 8px 4px;
+  color: var(--text-dim);
+  font-size: 9px;
+}
+
+.track-color-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+  padding: 2px 8px 7px;
+}
+
+.track-color-swatch {
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+}
+
+.track-color-swatch--active {
+  outline: 2px solid var(--text-primary);
+  outline-offset: -3px;
+}

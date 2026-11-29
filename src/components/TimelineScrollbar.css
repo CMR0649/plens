@@ -1,0 +1,45 @@
+.timeline-scrollbar {
+  display: flex;
+  height: 22px;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 2px;
+  border-top: 1px solid var(--separator);
+  background: var(--bg-track-header-alt);
+}
+
+.timeline-scrollbar__arrow {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 14px;
+}
+
+.timeline-scrollbar__arrow:hover {
+  color: var(--text-primary);
+}
+
+.timeline-scrollbar__trough {
+  position: relative;
+  flex: 1 1 auto;
+  height: 10px;
+  min-width: 0;
+  background: var(--bg-scrollbar-trough);
+}
+
+.timeline-scrollbar__thumb {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  height: 8px;
+  background: var(--el-scrollbar-thumb);
+}
+
+.timeline-scrollbar__thumb:hover {
+  background: var(--text-dim);
+}

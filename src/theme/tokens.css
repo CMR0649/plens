@@ -1,68 +1,153 @@
 :root {
   color-scheme: dark;
 
-  /* 基础色板 */
-  --color-bg: #17181c;
-  --color-bg-deep: #131418;
-  --color-panel: #212329;
-  --color-panel-2: #262930;
-  --color-panel-3: #2c2f37;
-  --color-border: #33363e;
-  --color-border-strong: #454953;
+  /* 框架结构 */
+  --bg-titlebar: #2d2d30;
+  --bg-menubar: #171819;
+  --bg-toolbar: #4f4f4f;
+  --bg-track-header: #2a2c2d;
+  --bg-track-header-alt: #242627;
+  --el-track-header: #3f4141;
+  --bg-track-lane: #000000;
+  --bg-ruler: #1c1c1c;
+  --bg-bottombar: #1c1c1c;
+  --bg-scrollbar-trough: #171717;
+  --el-scrollbar-thumb: #3f3f3f;
+  --separator: #1a1a1a;
+  --menu-hover: #2e2e31;
 
-  /* 文本 */
-  --color-text: #d6d9e0;
-  --color-text-dim: #9196a1;
-  --color-text-faint: #707580;
+  /* 控件 */
+  --btn-face: #393a3b;
+  --btn-face-hover: #454647;
+  --btn-face-pressed: #323334;
+  --btn-face-active: #3d7ea5;
+  --btn-border: #5c5d5e;
+  --display-bg: #000000;
+  --display-text: #29abe2;
 
-  /* 强调与语义色 */
-  --color-accent: #37c8c0;
-  --color-accent-dim: #2a9a94;
-  --color-accent-soft: rgba(55, 200, 192, 0.12);
-  --color-accent-soft-strong: rgba(55, 200, 192, 0.2);
-  --color-danger: #e97078;
-  --color-danger-soft: rgba(233, 112, 120, 0.12);
-  --color-note-fill: #4a8fcc;
+  /* 文字 */
+  --text-primary: #ffffff;
+  --text-secondary: #c8c8c8;
+  --text-dim: #8a8a8a;
 
-  /* 图表与辅助表面 */
-  --color-grid: #24262c;
-  --color-grid-strong: #2c2f36;
-  --color-highlight: rgba(255, 255, 255, 0.04);
-  --color-scrim: rgba(15, 16, 19, 0.72);
-  --color-shadow: rgba(0, 0, 0, 0.45);
+  /* 轨道编辑区 */
+  --grid-bar-line-track: #666666;
+  --grid-beat-line: #3f3f3f;
+  --clip-fill: #004b7b;
+  --clip-border: #337eae;
+  --clip-contour: #267799;
+
+  /* 选中轨 */
+  --track-row-active-bg: #565a5c;
+  --track-row-border: #d0d0d0;
+  --track-num-bg: #3c3c3c;
+  --track-num-active: #0097f6;
+  --track-label-bg: #000000;
+  --btn-emsr-face: #4e4e4e;
+  --slider-fill: #356c84;
+  --slider-slot: #1e1e1e;
+  --slider-handle: #5fd0ff;
+
+  /* 电平表 */
+  --meter-slot: #181b1d;
+  --meter-green: #66b88a;
+  --meter-led-green: #60af83;
+  --meter-led-off: #15181a;
+  --meter-yellow: #d9df75;
+  --meter-red: #b51926;
+
+  /* 卷帘 */
+  --roll-row-white: #17191c;
+  --roll-row-black: #0a0b0c;
+  --roll-row-line: #2a2a2a;
+  --roll-bar-line: #666666;
+  --key-white: #ffffff;
+  --key-black: #000000;
+  --key-separator: #666666;
+  --key-label: #666666;
+  --key-hover-white: #d8d8d8;
+  --key-hover-black: #1b1b1b;
+  --part-bar: #0e5989;
+  --note-fill: #0057ab;
+  --note-edge: #008fec;
+  --note-text: #ffffff;
+  --pitch-curve: #996423;
+  --playhead: #e6e6e6;
+
+  /* 交互态 */
+  --note-selected-fill: var(--note-edge);
+  --note-selected-outline: #ffffff;
+  --marquee-line: #29abe2;
+  --marquee-fill: rgba(41, 171, 226, 0.2);
+  --mute-active: var(--meter-yellow);
+  --solo-active: var(--meter-red);
+  --danger: var(--meter-red);
+
+  /* 轨道色（右键可切换，全部来自现有 Token 色） */
+  --track-blue: var(--note-fill);
+  --track-cyan: var(--display-text);
+  --track-green: var(--meter-green);
+  --track-yellow: var(--meter-yellow);
+  --track-red: var(--meter-red);
+  --track-orange: var(--pitch-curve);
+
+  /* 兼容旧组件的别名 */
+  --color-bg: var(--bg-track-lane);
+  --color-bg-deep: var(--bg-track-header-alt);
+  --color-panel: var(--bg-track-header);
+  --color-panel-2: var(--btn-face);
+  --color-panel-3: var(--btn-face-hover);
+  --color-border: var(--btn-border);
+  --color-border-strong: var(--text-dim);
+  --color-text: var(--text-primary);
+  --color-text-dim: var(--text-secondary);
+  --color-text-faint: var(--text-dim);
+  --color-accent: var(--display-text);
+  --color-accent-dim: var(--clip-border);
+  --color-accent-soft: var(--marquee-fill);
+  --color-accent-soft-strong: var(--marquee-fill);
+  --color-danger: var(--danger);
+  --color-grid: var(--roll-row-line);
+  --color-grid-strong: var(--grid-beat-line);
+  --color-highlight: var(--bg-track-header-alt);
+  --color-scrim: rgba(0, 0, 0, 0.68);
+  --color-shadow: transparent;
   --color-transparent: transparent;
+  --color-track-1: var(--track-blue);
+  --color-track-2: var(--track-cyan);
+  --color-track-3: var(--track-red);
+  --color-track-4: var(--track-green);
+  --color-track-5: var(--track-yellow);
+  --color-track-6: var(--track-orange);
 
-  /* 轨道色（阶段 1 以主题 token 作为默认值） */
-  --color-track-1: var(--color-accent);
-  --color-track-2: var(--color-note-fill);
-  --color-track-3: var(--color-danger);
-
-  /* 字体 */
   --font-sans: "Inter", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
     "Microsoft YaHei", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas,
     monospace;
 
-  /* 字号与行高 */
-  --text-2xs: 9px;
+  --text-2xs: 10px;
   --text-xs: 10px;
   --text-sm: 12px;
-  --text-md: 13px;
-  --text-lg: 15px;
-  --text-xl: 20px;
+  --text-md: 12px;
+  --text-lg: 13px;
+  --text-xl: 22px;
 
-  /* 尺寸 */
-  --transport-height: 64px;
-  --status-height: 30px;
-  --arrangement-header-width: 216px;
-  --inspector-width: 288px;
-  --panel-header-height: 44px;
-  --track-row-min-height: 58px;
+  --menu-height: 30px;
+  --main-toolbar-height: 56px;
+  --piano-toolbar-height: 44px;
+  --part-bar-height: 20px;
+  --piano-ruler-height: 24px;
+  --bottombar-height: 44px;
+  --track-header-width: 335px;
+  --track-meter-width: 12px;
+  --track-header-total: 347px;
+  --keyboard-width: 78px;
+  --scrollbar-size: 18px;
 
-  /* 圆角、阴影与动效 */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
-  --shadow-panel: 0 18px 48px var(--color-shadow);
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --shadow-panel: none;
   --transition-fast: 120ms ease;
 }

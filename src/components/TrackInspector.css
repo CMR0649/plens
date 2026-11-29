@@ -1,0 +1,120 @@
+.inspector-overlay {
+  position: fixed;
+  z-index: 35;
+  inset: var(--menu-height) 0 var(--bottombar-height) 0;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--color-scrim);
+}
+
+.inspector-drawer {
+  display: flex;
+  width: 320px;
+  min-width: 320px;
+  flex-direction: column;
+  border-left: 1px solid var(--btn-border);
+  background: var(--bg-track-header);
+}
+
+.inspector-drawer__header {
+  display: flex;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid var(--separator);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.inspector-drawer__close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.inspector-drawer__close:hover {
+  color: var(--text-primary);
+}
+
+.inspector-drawer__content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+
+.inspector-drawer .panel-header {
+  display: none;
+}
+
+.track-properties {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.track-properties__name {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.track-properties__type {
+  color: var(--text-dim);
+  font-size: 9px;
+}
+
+.track-properties__colors {
+  display: flex;
+  gap: 4px;
+}
+
+.track-properties__row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.track-properties__row input {
+  width: 100%;
+  height: 12px;
+  accent-color: var(--slider-handle);
+}
+
+.track-properties__value {
+  background: var(--display-bg);
+  color: var(--display-text);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-align: right;
+}
+
+.track-properties__toggles {
+  display: flex;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.property-toggle {
+  height: 22px;
+  padding: 0 10px;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+  background: var(--btn-face);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.property-toggle--on {
+  background: var(--btn-face-active);
+  color: var(--text-primary);
+}

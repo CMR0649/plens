@@ -96,7 +96,8 @@ async function importPath(path: string): Promise<void> {
     percent: null,
   });
 
-  const info = await decodeAudio(path, meta.hash);
+  const decoded = await decodeAudio(path, meta.hash);
+  const info = { ...decoded, sourcePath: path };
   infoCache.set(meta.hash, info);
 
   const context = getAudioContext();
@@ -174,6 +175,74 @@ async function importPath(path: string): Promise<void> {
   const id = useProjectStore.getState().addAudioTrack(info);
   useUiStore.getState().setSelectedTrack(id);
   useUiStore.getState().setStatusMessage("就绪");
+}
+
+export async function loadAudioAssetFromPath(
+  path: string,
+  hash: string,
+  label?: string,
+): Promise<AudioAssetInfo> {
+  await ensureProgressListener();
+  const ui = useUiStore.getState();
+  activeImportHash = hash;
+  ui.setImportStatus({
+    label: label ?? fileLabel(path),
+    stage: "decode",
+    percent: null,
+  });
+
+  const decoded = await decodeAudio(path, hash);
+  const info = { ...decoded, sourcePath: path };
+  const context = getAudioContext();
+  const buffer = context.createBuffer(
+    info.channels,
+    info.frames,
+    info.sampleRate,
+  );
+  let frameOffset = 0;
+
+  ui.setImportStatus({
+    label: info.name,
+    stage: "transfer",
+    percent: 0,
+  });
+
+  await streamAudio(hash, (payload: ArrayBuffer | Uint8Array) => {
+    const samples =
+      payload instanceof ArrayBuffer
+        ? new Float32Array(payload)
+        : new Float32Array(
+            payload.buffer,
+            payload.byteOffset,
+            payload.byteLength / 4,
+          );
+    const frames = samples.length / info.channels;
+
+    if (!Number.isInteger(frames) || frameOffset + frames > info.frames) {
+      throw new Error("音频分块数据不完整");
+    }
+
+    for (let channel = 0; channel < info.channels; channel += 1) {
+      buffer
+        .getChannelData(channel)
+        .set(
+          samples.subarray(channel * frames, (channel + 1) * frames),
+          frameOffset,
+        );
+    }
+
+    frameOffset += frames;
+  });
+
+  if (frameOffset !== info.frames) {
+    throw new Error("音频数据长度与元数据不一致");
+  }
+
+  cacheAudioBuffer(hash, buffer);
+  infoCache.set(hash, info);
+  activeImportHash = null;
+  useUiStore.getState().setImportStatus(null);
+  return info;
 }
 
 export function importAudioFiles(paths: string[]): Promise<void> {

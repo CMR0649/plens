@@ -1,0 +1,158 @@
+.settings-dialog {
+  display: flex;
+  width: min(560px, calc(100vw - 80px));
+  max-height: min(720px, calc(100vh - 100px));
+  flex-direction: column;
+  border: 1px solid var(--btn-border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-track-header);
+  box-shadow: 0 18px 50px var(--color-scrim);
+}
+
+.settings-dialog__title {
+  display: flex;
+  height: 38px;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--separator);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-dialog__close {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.settings-dialog__close:hover {
+  background: var(--menu-hover);
+  color: var(--text-primary);
+}
+
+.settings-dialog__body {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 18px;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--separator);
+}
+
+.settings-section:last-child {
+  border-bottom: 0;
+}
+
+.settings-section h3 {
+  margin: 0 0 2px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.settings-row {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.settings-row--action {
+  align-items: center;
+}
+
+.settings-value {
+  color: var(--display-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.settings-note {
+  margin: 2px 0 0;
+  color: var(--text-dim);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.settings-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.settings-check input {
+  accent-color: var(--display-text);
+}
+
+.settings-range {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.settings-range > span:first-child {
+  width: 100px;
+  flex: 0 0 100px;
+}
+
+.settings-range input {
+  flex: 1 1 auto;
+  accent-color: var(--display-text);
+}
+
+.settings-range__value {
+  width: 42px;
+  color: var(--display-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-align: right;
+}
+
+.settings-dialog__actions {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--separator);
+}
+
+.settings-row--select {
+  align-items: center;
+}
+
+.settings-select {
+  width: min(280px, 60%);
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--btn-border);
+  border-radius: 0;
+  background: var(--bg-toolbar);
+  color: var(--text-primary);
+  font-size: 11px;
+}

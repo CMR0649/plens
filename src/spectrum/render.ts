@@ -1,36 +1,20 @@
-import type { SpectrumColormap, SpectrumRenderInput } from "./types";
+import type { SpectrumRenderInput } from "./types";
 import type { CanvasGeometry } from "../editor/geometry";
 import { pitchToY, tickToX } from "../editor/geometry";
-import { secondsToTick } from "../editor/time";
-import type { Viewport } from "../types";
+import { secondsToTick, tickToSeconds } from "../editor/time";
+import type { TempoEvent, Viewport } from "../types";
 
 type RgbStop = [number, number, number];
 
-const INFERNO_STOPS: RgbStop[] = [
-  [0, 0, 4],
-  [22, 11, 57],
-  [66, 10, 104],
-  [106, 23, 110],
-  [147, 38, 103],
-  [188, 55, 84],
-  [221, 81, 58],
-  [243, 120, 25],
-  [252, 165, 10],
-  [246, 215, 70],
-  [252, 255, 164],
-];
-
 const CYAN_STOPS: RgbStop[] = [
-  [3, 10, 18],
-  [5, 30, 42],
-  [8, 58, 73],
-  [13, 105, 122],
-  [28, 160, 174],
-  [80, 214, 220],
-  [200, 255, 255],
+  [10, 11, 12],
+  [13, 30, 40],
+  [13, 57, 73],
+  [15, 91, 126],
+  [24, 146, 190],
+  [41, 171, 226],
+  [170, 242, 255],
 ];
-
-const LUT_CACHE = new Map<SpectrumColormap, Uint8ClampedArray>();
 
 function buildLut(stops: RgbStop[]): Uint8ClampedArray {
   const lut = new Uint8ClampedArray(256 * 4);
@@ -52,16 +36,7 @@ function buildLut(stops: RgbStop[]): Uint8ClampedArray {
   return lut;
 }
 
-function lutFor(colormap: SpectrumColormap): Uint8ClampedArray {
-  const cached = LUT_CACHE.get(colormap);
-  if (cached) {
-    return cached;
-  }
-
-  const lut = buildLut(colormap === "inferno" ? INFERNO_STOPS : CYAN_STOPS);
-  LUT_CACHE.set(colormap, lut);
-  return lut;
-}
+const LUT = buildLut(CYAN_STOPS);
 
 class SpectrumRenderer {
   private canvas: HTMLCanvasElement | null = null;
@@ -108,9 +83,9 @@ class SpectrumRenderer {
     viewport: Viewport,
     geometry: CanvasGeometry,
     ppq: number,
-    bpm: number,
+    tempoMap: TempoEvent[],
   ): void {
-    const { entry, colormap, opacity } = spectrum;
+    const { entry, opacity } = spectrum;
     if (opacity <= 0 || geometry.gridWidth <= 0) {
       return;
     }
@@ -120,34 +95,35 @@ class SpectrumRenderer {
       return;
     }
 
-    const tickPerFrame = secondsToTick(
-      meta.hop / meta.sampleRate,
-      ppq,
-      bpm,
-    );
-    if (tickPerFrame <= 0) {
-      return;
-    }
-
     const visibleStart = Math.max(0, viewport.scrollX);
     const visibleEnd =
       visibleStart + geometry.gridWidth / viewport.pixelsPerTick;
-    const audioStart = spectrum.offsetTick;
-    const audioEnd = audioStart + meta.frames * tickPerFrame;
+    const audioStartSeconds = tickToSeconds(
+      spectrum.offsetTick,
+      ppq,
+      tempoMap,
+    );
+    const audioEndSeconds = audioStartSeconds + meta.durationSeconds;
+    const visibleStartSeconds = tickToSeconds(visibleStart, ppq, tempoMap);
+    const visibleEndSeconds = tickToSeconds(visibleEnd, ppq, tempoMap);
 
-    if (audioEnd <= visibleStart || audioStart >= visibleEnd) {
+    if (
+      audioEndSeconds <= visibleStartSeconds ||
+      audioStartSeconds >= visibleEndSeconds
+    ) {
       return;
     }
 
-    const startTick = Math.max(visibleStart, audioStart);
-    const endTick = Math.min(visibleEnd, audioEnd);
+    const startSeconds = Math.max(visibleStartSeconds, audioStartSeconds);
+    const endSeconds = Math.min(visibleEndSeconds, audioEndSeconds);
+    const framesPerSecond = meta.sampleRate / meta.hop;
     const startFrame = Math.max(
       0,
-      Math.floor((startTick - audioStart) / tickPerFrame),
+      Math.floor((startSeconds - audioStartSeconds) * framesPerSecond),
     );
     const endFrame = Math.min(
       meta.frames,
-      Math.ceil((endTick - audioStart) / tickPerFrame),
+      Math.ceil((endSeconds - audioStartSeconds) * framesPerSecond),
     );
 
     if (endFrame <= startFrame) {
@@ -177,13 +153,20 @@ class SpectrumRenderer {
       return;
     }
 
+    const frameSeconds = meta.hop / meta.sampleRate;
+    const frameTick = (frame: number) =>
+      secondsToTick(
+        audioStartSeconds + frame * frameSeconds,
+        ppq,
+        tempoMap,
+      );
     const x = tickToX(
-      audioStart + levelStart * factor * tickPerFrame,
+      frameTick(levelStart * factor),
       viewport,
       geometry,
     );
     const endX = tickToX(
-      audioStart + levelEnd * factor * tickPerFrame,
+      frameTick(levelEnd * factor),
       viewport,
       geometry,
     );
@@ -197,7 +180,7 @@ class SpectrumRenderer {
       return;
     }
 
-    const lut = lutFor(colormap);
+    const lut = LUT;
     const pixels = surface.imageData.data;
     const bins = meta.bins;
 
@@ -225,34 +208,107 @@ class SpectrumRenderer {
     const rowCount = meta.midiMax - meta.midiMin + 1;
     const binsPerRow = meta.binsPerSemitone;
     const gridBottom = geometry.gridTop + geometry.gridHeight;
+    const yTop = pitchToY(meta.midiMax, viewport, geometry);
+    const totalHeight = rowCount * viewport.rowHeight;
+    const singleTempo = tempoMap.length <= 1;
 
     ctx.save();
     ctx.globalAlpha = opacity;
     ctx.imageSmoothingEnabled = false;
 
-    for (let row = 0; row < rowCount; row += 1) {
-      const pitch = meta.midiMax - row;
-      const y = pitchToY(pitch, viewport, geometry);
-      if (y + viewport.rowHeight < geometry.gridTop || y > gridBottom) {
-        continue;
+    if (singleTempo) {
+      for (let row = 0; row < rowCount; row += 1) {
+        const y = yTop + row * viewport.rowHeight;
+        if (y + viewport.rowHeight < geometry.gridTop || y > gridBottom) {
+          continue;
+        }
+
+        const sourceY = row * binsPerRow;
+        if (sourceY + binsPerRow > bins) {
+          break;
+        }
+
+        ctx.drawImage(
+          surface.canvas,
+          0,
+          sourceY,
+          columns,
+          binsPerRow,
+          x,
+          y,
+          width,
+          viewport.rowHeight,
+        );
+      }
+    } else {
+      const boundaries = [startSeconds, endSeconds];
+      for (const event of tempoMap) {
+        const eventSeconds =
+          tickToSeconds(event.tick, ppq, tempoMap) - audioStartSeconds;
+        if (eventSeconds > startSeconds && eventSeconds < endSeconds) {
+          boundaries.push(eventSeconds);
+        }
+      }
+      boundaries.sort((a, b) => a - b);
+      const unique: number[] = [];
+
+      for (const boundary of boundaries) {
+        if (
+          unique.length === 0 ||
+          boundary - unique[unique.length - 1] > 1e-6
+        ) {
+          unique.push(boundary);
+        }
       }
 
-      const sourceY = row * binsPerRow;
-      if (sourceY + binsPerRow > bins) {
-        break;
-      }
+      for (let index = 0; index < unique.length - 1; index += 1) {
+        const segmentStart = unique[index];
+        const segmentEnd = unique[index + 1];
+        const segmentStartFrame = Math.floor(
+          (segmentStart - audioStartSeconds) * framesPerSecond,
+        );
+        const segmentEndFrame = Math.ceil(
+          (segmentEnd - audioStartSeconds) * framesPerSecond,
+        );
+        const columnStart = Math.max(
+          levelStart,
+          Math.floor(segmentStartFrame / factor),
+        );
+        const columnEnd = Math.min(
+          levelEnd,
+          Math.ceil(segmentEndFrame / factor),
+        );
+        if (columnEnd <= columnStart) {
+          continue;
+        }
 
-      ctx.drawImage(
-        surface.canvas,
-        0,
-        sourceY,
-        columns,
-        binsPerRow,
-        x,
-        y,
-        width,
-        viewport.rowHeight,
-      );
+        const columnX = tickToX(
+          secondsToTick(audioStartSeconds + segmentStart, ppq, tempoMap),
+          viewport,
+          geometry,
+        );
+        const columnEndX = tickToX(
+          secondsToTick(audioStartSeconds + segmentEnd, ppq, tempoMap),
+          viewport,
+          geometry,
+        );
+        const columnWidth = columnEndX - columnX;
+        if (columnWidth <= 0) {
+          continue;
+        }
+
+        ctx.drawImage(
+          surface.canvas,
+          columnStart - levelStart,
+          0,
+          columnEnd - columnStart,
+          bins,
+          columnX,
+          yTop,
+          columnWidth,
+          totalHeight,
+        );
+      }
     }
 
     ctx.imageSmoothingEnabled = true;
@@ -268,7 +324,7 @@ export function drawSpectrum(
   viewport: Viewport,
   geometry: CanvasGeometry,
   ppq: number,
-  bpm: number,
+  tempoMap: TempoEvent[],
 ): void {
-  renderer.render(ctx, spectrum, viewport, geometry, ppq, bpm);
+  renderer.render(ctx, spectrum, viewport, geometry, ppq, tempoMap);
 }

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { TimeDisplayMode, Viewport } from "../types";
-import { DEFAULT_SNAP, type SnapId } from "../editor/snap";
+import { type SnapId } from "../editor/snap";
 import { INITIAL_TOP_PITCH, PITCH_COUNT } from "../editor/constants";
 
 export interface ImportStatus {
@@ -9,13 +9,13 @@ export interface ImportStatus {
   percent: number | null;
 }
 
-const INITIAL_ROW_HEIGHT = 14;
+const INITIAL_ROW_HEIGHT = 20;
 
 const INITIAL_VIEWPORT: Viewport = {
   scrollX: 0,
   scrollY: (PITCH_COUNT - 1 - INITIAL_TOP_PITCH) * INITIAL_ROW_HEIGHT,
   rowHeight: INITIAL_ROW_HEIGHT,
-  pixelsPerTick: 0.12,
+  pixelsPerTick: 0.175,
 };
 
 interface UiState {
@@ -24,7 +24,11 @@ interface UiState {
   selectedTrackId: string;
   selectedNoteIds: string[];
   snap: SnapId;
+  rollSnap: SnapId;
+  activeTool: "select" | "pencil" | "scissors";
   ghostNotesVisible: boolean;
+  autoScrollMode: "off" | "fixed" | "page";
+  pauseBehavior: "none" | "startAndView" | "startOnly";
   timeDisplayMode: TimeDisplayMode;
   metronomeEnabled: boolean;
   metronomeVolume: number;
@@ -34,6 +38,11 @@ interface UiState {
   loopStartTick: number;
   loopEndTick: number;
   importStatus: ImportStatus | null;
+  tempoMenu: { tick: number; x: number; y: number } | null;
+  trackAreaRatio: number;
+  inspectorOpen: boolean;
+  settingsOpen: boolean;
+  aboutOpen: boolean;
   pianoRollCollapsed: boolean;
   viewport: Viewport;
   setSelectedTrack: (trackId: string) => void;
@@ -42,7 +51,18 @@ interface UiState {
   clearSelection: () => void;
   pruneSelection: (validIds: Iterable<string>) => void;
   setSnap: (snap: SnapId) => void;
+  setRollSnap: (snap: SnapId) => void;
+  setActiveTool: (tool: "select" | "pencil" | "scissors") => void;
   toggleGhostNotes: () => void;
+  setAutoScrollMode: (mode: "off" | "fixed" | "page") => void;
+  toggleAutoScroll: () => void;
+  setPauseBehavior: (behavior: "none" | "startAndView" | "startOnly") => void;
+  setTrackAreaRatio: (ratio: number) => void;
+  toggleInspector: (open?: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
+  autoScrollBoundary: number;
+  setAutoScrollBoundary: (value: number) => void;
+  setAboutOpen: (open: boolean) => void;
   toggleTimeDisplayMode: () => void;
   toggleMetronome: () => void;
   setMetronomeVolume: (volume: number) => void;
@@ -51,6 +71,8 @@ interface UiState {
   setLoopRegion: (startTick: number, endTick: number) => void;
   setLoopEnabled: (enabled: boolean) => void;
   setImportStatus: (status: ImportStatus | null) => void;
+  openTempoMenu: (tick: number, x: number, y: number) => void;
+  closeTempoMenu: () => void;
   setStatusMessage: (message: string) => void;
   setErrorMessage: (message: string | null) => void;
   setPianoRollCollapsed: (collapsed: boolean) => void;
@@ -63,8 +85,12 @@ export const useUiStore = create<UiState>((set) => ({
   errorMessage: null,
   selectedTrackId: "track-1",
   selectedNoteIds: [],
-  snap: DEFAULT_SNAP,
+  snap: "1/4",
+  rollSnap: "1/8",
+  activeTool: "select",
   ghostNotesVisible: true,
+  autoScrollMode: "page",
+  pauseBehavior: "none",
   timeDisplayMode: "bars",
   metronomeEnabled: false,
   metronomeVolume: 0.6,
@@ -74,6 +100,12 @@ export const useUiStore = create<UiState>((set) => ({
   loopStartTick: 0,
   loopEndTick: 0,
   importStatus: null,
+  tempoMenu: null,
+  trackAreaRatio: 0.37,
+  inspectorOpen: false,
+  settingsOpen: false,
+  autoScrollBoundary: 0.8,
+  aboutOpen: false,
   pianoRollCollapsed: false,
   viewport: INITIAL_VIEWPORT,
   setSelectedTrack: (selectedTrackId) =>
@@ -92,8 +124,16 @@ export const useUiStore = create<UiState>((set) => ({
       };
     }),
   setSnap: (snap) => set({ snap }),
+  setRollSnap: (rollSnap) => set({ rollSnap }),
+  setActiveTool: (activeTool) => set({ activeTool }),
   toggleGhostNotes: () =>
     set((state) => ({ ghostNotesVisible: !state.ghostNotesVisible })),
+  setAutoScrollMode: (autoScrollMode) => set({ autoScrollMode }),
+  toggleAutoScroll: () =>
+    set((state) => ({
+      autoScrollMode: state.autoScrollMode === "off" ? "page" : "off",
+    })),
+  setPauseBehavior: (pauseBehavior) => set({ pauseBehavior }),
   toggleTimeDisplayMode: () =>
     set((state) => ({
       timeDisplayMode: state.timeDisplayMode === "bars" ? "time" : "bars",
@@ -111,6 +151,18 @@ export const useUiStore = create<UiState>((set) => ({
     }),
   setLoopEnabled: (loopEnabled) => set({ loopEnabled }),
   setImportStatus: (importStatus) => set({ importStatus }),
+  setTrackAreaRatio: (trackAreaRatio) =>
+    set({ trackAreaRatio: Math.min(0.88, Math.max(0.12, trackAreaRatio)) }),
+  toggleInspector: (open) =>
+    set((state) => ({
+      inspectorOpen: open === undefined ? !state.inspectorOpen : open,
+    })),
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+  setAutoScrollBoundary: (autoScrollBoundary) =>
+    set({ autoScrollBoundary: Math.min(1, Math.max(0.4, autoScrollBoundary)) }),
+  setAboutOpen: (aboutOpen) => set({ aboutOpen }),
+  openTempoMenu: (tick, x, y) => set({ tempoMenu: { tick, x, y } }),
+  closeTempoMenu: () => set({ tempoMenu: null }),
   setStatusMessage: (statusMessage) => set({ statusMessage }),
   setErrorMessage: (errorMessage) => set({ errorMessage }),
   setPianoRollCollapsed: (pianoRollCollapsed) => set({ pianoRollCollapsed }),

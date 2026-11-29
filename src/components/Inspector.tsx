@@ -138,13 +138,6 @@ export function Inspector() {
               max={Number.MAX_SAFE_INTEGER}
               onCommit={(durationTick) => commit({ durationTick })}
             />
-            <InspectorField
-              label="力度"
-              value={selectedNote.velocity}
-              min={1}
-              max={127}
-              onCommit={(velocity) => commit({ velocity })}
-            />
           </div>
         ) : audio ? (
           <div className="inspector__audio">

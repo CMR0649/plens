@@ -1,8 +1,8 @@
 import type { Project, Track } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
-import { ticksPerBeat } from "../editor/time";
-import { getAudioContext, getCachedAudioBuffer, getMasterGain } from "./audioContext";
+import { secondsToTick, tickToSeconds, ticksPerBar, ticksPerBeat } from "../editor/time";
+import { getAnalyser, getAudioContext, getCachedAudioBuffer, getMasterGain } from "./audioContext";
 import { MidiSynth } from "./midiSynth";
 
 const LOOKAHEAD_SECONDS = 0.1;
@@ -14,7 +14,26 @@ const RESTART_DELAY_MS = 20;
 interface TrackGraph {
   gain: GainNode;
   panner: StereoPannerNode;
+  splitter?: ChannelSplitterNode;
+  analyserLeft?: AnalyserNode;
+  analyserRight?: AnalyserNode;
   synth?: MidiSynth;
+}
+
+export interface MeterLevel {
+  left: number;
+  right: number;
+}
+
+function peakDb(data: Float32Array): number {
+  let peak = 0;
+  for (const value of data) {
+    const absolute = Math.abs(value);
+    if (absolute > peak) {
+      peak = absolute;
+    }
+  }
+  return peak > 0.000001 ? 20 * Math.log10(peak) : -60;
 }
 
 interface OccurrenceOptions {
@@ -51,6 +70,7 @@ function occurrenceForTick(tick: number, options: OccurrenceOptions): number | n
 class AudioEngine {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private meterSink: GainNode | null = null;
   private graphs = new Map<string, TrackGraph>();
   private sources = new Map<string, AudioBufferSourceNode>();
   private scheduledNotes = new Map<string, number>();
@@ -59,9 +79,10 @@ class AudioEngine {
   private rafId: number | null = null;
   private restartTimer: number | null = null;
   private playing = false;
-  private startTick = 0;
+  private starting = false;
+  private startSeconds = 0;
   private startContextTime = 0;
-  private lastBpm = 120;
+  private lastStartTick = 0;
 
   constructor() {
     useProjectStore.subscribe((state, previous) => {
@@ -71,8 +92,11 @@ class AudioEngine {
 
       this.syncGraph(state.project);
 
-      if (state.project.bpm !== previous.project.bpm) {
-        this.onBpmChanged(state.project, previous.project.bpm);
+      if (
+        state.project.tempoMap !== previous.project.tempoMap ||
+        state.project.ppq !== previous.project.ppq
+      ) {
+        this.onTempoMapChanged(state.project, previous.project);
       }
     });
   }
@@ -104,9 +128,30 @@ class AudioEngine {
       if (!graph) {
         const gain = this.context.createGain();
         const panner = this.context.createStereoPanner();
+        const splitter = this.context.createChannelSplitter(2);
+        const analyserLeft = this.context.createAnalyser();
+        const analyserRight = this.context.createAnalyser();
+        analyserLeft.fftSize = 256;
+        analyserRight.fftSize = 256;
+        if (!this.meterSink) {
+          this.meterSink = this.context.createGain();
+          this.meterSink.gain.value = 0;
+          this.meterSink.connect(this.master);
+        }
         gain.connect(panner);
         panner.connect(this.master);
-        graph = { gain, panner };
+        panner.connect(splitter);
+        splitter.connect(analyserLeft, 0);
+        splitter.connect(analyserRight, 1);
+        analyserLeft.connect(this.meterSink);
+        analyserRight.connect(this.meterSink);
+        graph = {
+          gain,
+          panner,
+          splitter,
+          analyserLeft,
+          analyserRight,
+        };
         this.graphs.set(track.id, graph);
         gain.gain.value = track.gain * this.audibleFactor(track, anySolo);
         panner.pan.value = track.pan;
@@ -147,6 +192,9 @@ class AudioEngine {
       graph.synth?.dispose();
       graph.gain.disconnect();
       graph.panner.disconnect();
+      graph.splitter?.disconnect();
+      graph.analyserLeft?.disconnect();
+      graph.analyserRight?.disconnect();
       this.graphs.delete(id);
       this.stopSource(id);
     }
@@ -160,29 +208,51 @@ class AudioEngine {
     return track.mute ? 0 : 1;
   }
 
-  private ticksPerSecond(): number {
-    const { ppq } = useProjectStore.getState().project;
-    return (ppq * this.lastBpm) / 60;
-  }
-
-  private currentPosition(now = this.context?.currentTime ?? 0): number {
+  private timelineAt(now = this.context?.currentTime ?? 0): {
+    tick: number;
+    seconds: number;
+    continuousTick: number;
+    continuousSeconds: number;
+  } {
+    const project = useProjectStore.getState().project;
     const ui = useUiStore.getState();
-    let position =
-      this.startTick + Math.max(0, now - this.startContextTime) * this.ticksPerSecond();
+    const elapsed = Math.max(0, now - this.startContextTime);
+    const continuousSeconds = this.startSeconds + elapsed;
+    const continuousTick = secondsToTick(
+      continuousSeconds,
+      project.ppq,
+      project.tempoMap,
+    );
+    let tick = continuousTick;
 
     if (ui.loopEnabled && ui.loopEndTick > ui.loopStartTick) {
       const length = ui.loopEndTick - ui.loopStartTick;
 
-      if (position >= ui.loopEndTick) {
-        position = ui.loopStartTick + ((position - ui.loopStartTick) % length);
+      if (tick >= ui.loopEndTick) {
+        tick = ui.loopStartTick + ((tick - ui.loopStartTick) % length);
       }
     }
 
-    return position;
+    return {
+      tick,
+      seconds: tickToSeconds(tick, project.ppq, project.tempoMap),
+      continuousTick,
+      continuousSeconds,
+    };
+  }
+
+  private currentPosition(now = this.context?.currentTime ?? 0): number {
+    return this.timelineAt(now).tick;
+  }
+
+  private timelineEndTick(project: Project): number {
+    const end = this.projectEndTick(project);
+    return end > 0
+      ? end
+      : ticksPerBar(project.ppq, project.timeSignature);
   }
 
   private projectEndTick(project: Project): number {
-    const tps = this.ticksPerSecond();
     let end = 0;
 
     for (const track of project.tracks) {
@@ -191,10 +261,17 @@ class AudioEngine {
           end = Math.max(end, note.startTick + note.durationTick);
         }
       } else if (track.audio) {
-        end = Math.max(
-          end,
-          (track.offsetTick ?? 0) + track.audio.durationSeconds * tps,
+        const startSeconds = tickToSeconds(
+          track.offsetTick ?? 0,
+          project.ppq,
+          project.tempoMap,
         );
+        const endTick = secondsToTick(
+          startSeconds + track.audio.durationSeconds,
+          project.ppq,
+          project.tempoMap,
+        );
+        end = Math.max(end, endTick);
       }
     }
 
@@ -219,8 +296,12 @@ class AudioEngine {
 
     const project = useProjectStore.getState().project;
     const ui = useUiStore.getState();
-    const tps = this.ticksPerSecond();
+    const ppq = project.ppq;
+    const tempoMap = project.tempoMap;
     const looping = ui.loopEnabled && ui.loopEndTick > ui.loopStartTick;
+    const currentSeconds = tickToSeconds(positionTick, ppq, tempoMap);
+    const loopStartSeconds = tickToSeconds(ui.loopStartTick, ppq, tempoMap);
+    const loopEndSeconds = tickToSeconds(ui.loopEndTick, ppq, tempoMap);
 
     for (const track of project.tracks) {
       if (track.kind !== "audio" || !track.audio) {
@@ -233,9 +314,14 @@ class AudioEngine {
         continue;
       }
 
-      const audioStart = track.offsetTick ?? 0;
-      const audioEnd = audioStart + track.audio.durationSeconds * tps;
-      if (audioEnd <= audioStart) {
+      const audioStartSeconds = tickToSeconds(
+        track.offsetTick ?? 0,
+        ppq,
+        tempoMap,
+      );
+      const audioEndSeconds =
+        audioStartSeconds + track.audio.durationSeconds;
+      if (audioEndSeconds <= audioStartSeconds) {
         continue;
       }
 
@@ -247,46 +333,63 @@ class AudioEngine {
       let bufferOffsetSeconds = 0;
 
       if (looping) {
-        const activeStart = Math.max(ui.loopStartTick, audioStart);
-        const activeEnd = Math.min(ui.loopEndTick, audioEnd);
-        if (activeEnd - activeStart < 1) {
+        const activeStartSeconds = Math.max(
+          loopStartSeconds,
+          audioStartSeconds,
+        );
+        const activeEndSeconds = Math.min(
+          loopEndSeconds,
+          audioEndSeconds,
+        );
+        if (activeEndSeconds - activeStartSeconds < 0.005) {
           source.disconnect();
           continue;
         }
 
-        let sourceStartTick = positionTick;
+        let sourceStartSeconds = currentSeconds;
 
-        if (sourceStartTick < activeStart) {
-          startDelaySeconds = (activeStart - sourceStartTick) / tps;
-          sourceStartTick = activeStart;
-        } else if (sourceStartTick >= activeEnd) {
+        if (sourceStartSeconds < activeStartSeconds) {
+          startDelaySeconds = activeStartSeconds - sourceStartSeconds;
+          sourceStartSeconds = activeStartSeconds;
+        } else if (sourceStartSeconds >= activeEndSeconds) {
           startDelaySeconds =
-            (ui.loopEndTick - sourceStartTick + (activeStart - ui.loopStartTick)) /
-            tps;
-          sourceStartTick = activeStart;
+            loopEndSeconds -
+            sourceStartSeconds +
+            (activeStartSeconds - loopStartSeconds);
+          sourceStartSeconds = activeStartSeconds;
         }
 
         source.loop = true;
-        source.loopStart = (activeStart - audioStart) / tps;
-        source.loopEnd = (activeEnd - audioStart) / tps;
+        source.loopStart = Math.max(
+          0,
+          activeStartSeconds - audioStartSeconds,
+        );
+        source.loopEnd = Math.min(
+          buffer.duration,
+          activeEndSeconds - audioStartSeconds,
+        );
+        if (source.loopEnd - source.loopStart < 0.005) {
+          source.disconnect();
+          continue;
+        }
         bufferOffsetSeconds = Math.max(
           0,
-          (sourceStartTick - audioStart) / tps,
+          sourceStartSeconds - audioStartSeconds,
         );
       } else {
-        if (positionTick >= audioEnd) {
+        if (currentSeconds >= audioEndSeconds) {
           source.disconnect();
           continue;
         }
 
-        if (positionTick < audioStart) {
-          startDelaySeconds = (audioStart - positionTick) / tps;
+        if (currentSeconds < audioStartSeconds) {
+          startDelaySeconds = audioStartSeconds - currentSeconds;
           bufferOffsetSeconds = 0;
         } else {
           startDelaySeconds = 0;
           bufferOffsetSeconds = Math.max(
             0,
-            (positionTick - audioStart) / tps,
+            currentSeconds - audioStartSeconds,
           );
         }
       }
@@ -304,6 +407,35 @@ class AudioEngine {
       };
       this.sources.set(track.id, source);
     }
+  }
+
+  getMeterLevels(): Map<string, MeterLevel> {
+    const levels = new Map<string, MeterLevel>();
+    for (const [id, graph] of this.graphs) {
+      if (!graph.analyserLeft || !graph.analyserRight) {
+        continue;
+      }
+      const leftData = new Float32Array(graph.analyserLeft.fftSize);
+      const rightData = new Float32Array(graph.analyserRight.fftSize);
+      graph.analyserLeft.getFloatTimeDomainData(leftData);
+      graph.analyserRight.getFloatTimeDomainData(rightData);
+      levels.set(id, {
+        left: peakDb(leftData),
+        right: peakDb(rightData),
+      });
+    }
+    return levels;
+  }
+
+  getMasterMeter(): MeterLevel {
+    const analyser = getAnalyser();
+    if (!analyser) {
+      return { left: -60, right: -60 };
+    }
+    const data = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(data);
+    const level = peakDb(data);
+    return { left: level, right: level };
   }
 
   private stopSource(trackId: string): void {
@@ -363,6 +495,8 @@ class AudioEngine {
     continuousTick: number,
     windowEndTick: number,
     looping: boolean,
+    currentSeconds: number,
+    contextBase: number,
   ): void {
     if (!this.context || !this.master) {
       return;
@@ -379,9 +513,8 @@ class AudioEngine {
     const loopEnd = ui.loopEndTick;
     const loopLen = loopEnd - loopStart;
     const regionStart = looping ? loopStart : 0;
-    const regionEnd = looping ? loopEnd : this.projectEndTick(project);
+    const regionEnd = looping ? loopEnd : this.timelineEndTick(project);
     const firstBeat = Math.ceil(regionStart / beatTicks) * beatTicks;
-    const tps = this.ticksPerSecond();
     const options: OccurrenceOptions = {
       continuousTick,
       windowEndTick,
@@ -408,7 +541,10 @@ class AudioEngine {
         continue;
       }
 
-      const time = this.startContextTime + (occurrence - this.startTick) / tps;
+      const time =
+        contextBase +
+        (tickToSeconds(occurrence, project.ppq, project.tempoMap) -
+          currentSeconds);
 
       if (time < this.context.currentTime - 0.01) {
         continue;
@@ -448,13 +584,17 @@ class AudioEngine {
     const project = useProjectStore.getState().project;
     const ui = useUiStore.getState();
     const now = this.context.currentTime;
-    const continuousTick =
-      this.startTick + Math.max(0, now - this.startContextTime) * this.ticksPerSecond();
-    const windowEndTick =
-      continuousTick + LOOKAHEAD_SECONDS * this.ticksPerSecond();
+    const contextBase = Math.max(now, this.startContextTime);
+    const timeline = this.timelineAt(contextBase);
+    const continuousTick = timeline.continuousTick;
+    const currentSeconds = timeline.continuousSeconds;
+    const windowEndTick = secondsToTick(
+      currentSeconds + LOOKAHEAD_SECONDS,
+      project.ppq,
+      project.tempoMap,
+    );
     const looping = ui.loopEnabled && ui.loopEndTick > ui.loopStartTick;
     const loopLen = ui.loopEndTick - ui.loopStartTick;
-    const tps = this.ticksPerSecond();
     const options: OccurrenceOptions = {
       continuousTick,
       windowEndTick,
@@ -488,23 +628,41 @@ class AudioEngine {
           continue;
         }
 
-        const time = this.startContextTime + (occurrence - this.startTick) / tps;
+        const time =
+          contextBase +
+          (tickToSeconds(occurrence, project.ppq, project.tempoMap) -
+            currentSeconds);
 
         if (time < now - 0.01) {
           continue;
         }
 
+        const durationSeconds =
+          tickToSeconds(
+            occurrence + note.durationTick,
+            project.ppq,
+            project.tempoMap,
+          ) -
+          tickToSeconds(occurrence, project.ppq, project.tempoMap);
+
         synth.noteOn(
           note.midi,
           note.velocity,
           Math.max(now, time),
-          note.durationTick / tps,
+          Math.max(0.01, durationSeconds),
         );
         this.scheduledNotes.set(key, occurrence);
       }
     }
 
-    this.scheduleMetronome(project, continuousTick, windowEndTick, looping);
+    this.scheduleMetronome(
+      project,
+      continuousTick,
+      windowEndTick,
+      looping,
+      currentSeconds,
+      contextBase,
+    );
 
     if (this.scheduledNotes.size > 8000) {
       for (const [key, occurrence] of this.scheduledNotes) {
@@ -533,9 +691,9 @@ class AudioEngine {
     ui.setPlayheadTick(position);
 
     if (!(ui.loopEnabled && ui.loopEndTick > ui.loopStartTick)) {
-      const end = this.projectEndTick(useProjectStore.getState().project);
+      const end = this.timelineEndTick(useProjectStore.getState().project);
 
-      if (end > 0 && position >= end) {
+      if (position >= end) {
         this.pause();
         ui.setPlayheadTick(end);
         return;
@@ -546,11 +704,46 @@ class AudioEngine {
   };
 
   play(): void {
-    if (this.playing) {
+    if (this.playing || this.starting) {
       return;
     }
 
     if (!this.ensureContext() || !this.context || !this.master) {
+      return;
+    }
+
+    const context = this.context;
+
+    if (context.state === "suspended" || context.state === "interrupted") {
+      this.starting = true;
+      void context
+        .resume()
+        .then(() => {
+          this.starting = false;
+          if (context.state !== "running") {
+            useUiStore
+              .getState()
+              .setErrorMessage("音频上下文无法启动，请检查系统音频设备");
+            return;
+          }
+          this.beginPlayback();
+        })
+        .catch((error: unknown) => {
+          this.starting = false;
+          useUiStore
+            .getState()
+            .setErrorMessage(
+              `音频上下文启动失败：${error instanceof Error ? error.message : String(error)}`,
+            );
+        });
+      return;
+    }
+
+    this.beginPlayback();
+  }
+
+  private beginPlayback(): void {
+    if (this.playing || !this.context) {
       return;
     }
 
@@ -569,19 +762,19 @@ class AudioEngine {
         position = ui.loopStartTick;
       }
     } else {
-      const end = this.projectEndTick(project);
-
-      if (end <= 0) {
-        return;
-      }
+      const end = this.timelineEndTick(project);
 
       if (position >= end) {
         position = 0;
       }
     }
 
-    this.lastBpm = project.bpm;
-    this.startTick = position;
+    this.lastStartTick = position;
+    this.startSeconds = tickToSeconds(
+      position,
+      project.ppq,
+      project.tempoMap,
+    );
     this.startContextTime = this.context.currentTime + 0.03;
     this.scheduledNotes.clear();
     this.scheduledBeats.clear();
@@ -597,6 +790,10 @@ class AudioEngine {
       SCHEDULER_INTERVAL_MS,
     );
     this.rafId = requestAnimationFrame(this.updatePlayhead);
+  }
+
+  getLastStartTick(): number {
+    return this.lastStartTick;
   }
 
   pause(): void {
@@ -615,8 +812,25 @@ class AudioEngine {
     this.clearScheduler();
     this.allNotesOff();
     this.stopAllSources();
-    useUiStore.getState().setIsPlaying(false);
-    useUiStore.getState().setPlayheadTick(position);
+    const ui = useUiStore.getState();
+    ui.setIsPlaying(false);
+
+    if (ui.pauseBehavior === "none") {
+      ui.setPlayheadTick(position);
+      return;
+    }
+
+    ui.setPlayheadTick(this.lastStartTick);
+    if (ui.pauseBehavior === "startAndView") {
+      const visibleTicks = Math.max(
+        1,
+        (window.innerWidth - 78) / ui.viewport.pixelsPerTick,
+      );
+      ui.setViewport({
+        ...ui.viewport,
+        scrollX: Math.max(0, this.lastStartTick - visibleTicks * 0.15),
+      });
+    }
   }
 
   stop(): void {
@@ -718,30 +932,35 @@ class AudioEngine {
     }, RESTART_DELAY_MS);
   }
 
-  private onBpmChanged(project: Project, previousBpm: number): void {
+  private onTempoMapChanged(project: Project, previous: Project): void {
     if (!this.playing || !this.context) {
-      this.lastBpm = project.bpm;
       return;
     }
 
     const now = this.context.currentTime;
-    const oldTps = (project.ppq * previousBpm) / 60;
-    let position = this.startTick + Math.max(0, now - this.startContextTime) * oldTps;
     const ui = useUiStore.getState();
+    const elapsed = Math.max(0, now - this.startContextTime);
+    let tick = secondsToTick(
+      this.startSeconds + elapsed,
+      previous.ppq,
+      previous.tempoMap,
+    );
 
     if (ui.loopEnabled && ui.loopEndTick > ui.loopStartTick) {
       const length = ui.loopEndTick - ui.loopStartTick;
 
-      if (position >= ui.loopEndTick) {
-        position = ui.loopStartTick + ((position - ui.loopStartTick) % length);
+      if (tick >= ui.loopEndTick) {
+        tick = ui.loopStartTick + ((tick - ui.loopStartTick) % length);
       }
     }
 
-    this.startTick = position;
     this.startContextTime = now;
-    this.lastBpm = project.bpm;
-    useUiStore.getState().setPlayheadTick(position);
+    this.startSeconds = tickToSeconds(tick, project.ppq, project.tempoMap);
+    this.scheduledNotes.clear();
+    this.scheduledBeats.clear();
+    ui.setPlayheadTick(tick);
   }
+
 }
 
 export const audioEngine = new AudioEngine();
