@@ -231,9 +231,9 @@ function TrackLane({ track }: { track: Track }) {
       ctx.fillText(label, x + 4, clipTop + 4);
       ctx.restore();
 
-      ctx.strokeStyle = contour;
-      ctx.beginPath();
       if (track.kind === "midi") {
+        ctx.strokeStyle = contour;
+        ctx.beginPath();
         const pitches = track.notes.map((note) => note.midi);
         const low = Math.min(...pitches);
         const high = Math.max(...pitches);
@@ -244,17 +244,53 @@ function TrackLane({ track }: { track: Track }) {
           ctx.moveTo(nx, ny);
           ctx.lineTo(nx + Math.max(1, note.durationTick * ppx), ny);
         }
+        ctx.stroke();
       } else if (track.audio) {
         const peaks = track.audio.peaks;
-        const middle = clipTop + clipHeight / 2;
-        for (let index = 0; index < peaks.length; index += 1) {
-          const px = x + (index / Math.max(1, peaks.length - 1)) * clipWidth;
-          const peak: WaveformPeak = peaks[index];
-          ctx.moveTo(px, middle + peak.min * clipHeight * 0.38);
-          ctx.lineTo(px, middle + peak.max * clipHeight * 0.38);
+        if (peaks.length > 1) {
+          const middle = clipTop + clipHeight / 2;
+          const amplitude = clipHeight * 0.42;
+          const columns = Math.max(2, Math.floor(clipWidth));
+          const envelope: Array<{ top: number; bottom: number }> = [];
+
+          for (let column = 0; column < columns; column += 1) {
+            const from = Math.floor((column / columns) * peaks.length);
+            const to = Math.max(
+              from + 1,
+              Math.floor(((column + 1) / columns) * peaks.length),
+            );
+            let min = 0;
+            let max = 0;
+            for (let index = from; index < Math.min(peaks.length, to); index += 1) {
+              const peak: WaveformPeak = peaks[index];
+              min = Math.min(min, peak.min);
+              max = Math.max(max, peak.max);
+            }
+            envelope.push({
+              top: middle - max * amplitude,
+              bottom: middle - min * amplitude,
+            });
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          envelope.forEach((point, column) => {
+            const px = x + (column / Math.max(1, columns - 1)) * clipWidth;
+            if (column === 0) ctx.moveTo(px, point.top);
+            else ctx.lineTo(px, point.top);
+          });
+          for (let column = envelope.length - 1; column >= 0; column -= 1) {
+            const px = x + (column / Math.max(1, columns - 1)) * clipWidth;
+            ctx.lineTo(px, envelope[column].bottom);
+          }
+          ctx.closePath();
+          ctx.fillStyle = contour;
+          ctx.globalAlpha = 0.78;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.restore();
         }
       }
-      ctx.stroke();
     };
     const schedule = () => {
       if (frame === 0) frame = requestAnimationFrame(draw);

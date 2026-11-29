@@ -141,7 +141,7 @@ export const useUiStore = create<UiState>((set) => ({
   setLoopEnabled: (loopEnabled) => set({ loopEnabled }),
   setImportStatus: (importStatus) => set({ importStatus }),
   setTrackAreaRatio: (trackAreaRatio) =>
-    set({ trackAreaRatio: Math.min(0.72, Math.max(0.22, trackAreaRatio)) }),
+    set({ trackAreaRatio: Math.min(0.88, Math.max(0.12, trackAreaRatio)) }),
   toggleInspector: (open) =>
     set((state) => ({
       inspectorOpen: open === undefined ? !state.inspectorOpen : open,

@@ -10,7 +10,7 @@ import {
   selectAll,
   undoProject,
 } from "./commands";
-import { inputState } from "./inputState";
+import { audioEngine } from "../audio/engine";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
@@ -26,14 +26,42 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export function useKeyboardShortcuts(): void {
   useEffect(() => {
+    let lastAltAt = 0;
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === "Space" && !isEditableTarget(event.target)) {
-        inputState.spacePressed = true;
-        event.preventDefault();
+      if (isEditableTarget(event.target)) {
         return;
       }
 
-      if (isEditableTarget(event.target)) {
+      if (event.code === "Space") {
+        event.preventDefault();
+        if (event.repeat) {
+          return;
+        }
+        if (useUiStore.getState().isPlaying) {
+          audioEngine.pause();
+        } else {
+          audioEngine.play();
+        }
+        return;
+      }
+
+      if (
+        event.key === "Alt" ||
+        event.code === "AltLeft" ||
+        event.code === "AltRight"
+      ) {
+        if (event.repeat) {
+          return;
+        }
+        const now = performance.now();
+        if (now - lastAltAt < 650) {
+          event.preventDefault();
+          lastAltAt = 0;
+          audioEngine.seek(audioEngine.getLastStartTick());
+        } else {
+          lastAltAt = now;
+        }
         return;
       }
 
@@ -98,23 +126,15 @@ export function useKeyboardShortcuts(): void {
       }
     };
 
-    const onKeyUp = (event: KeyboardEvent) => {
-      if (event.code === "Space") {
-        inputState.spacePressed = false;
-      }
-    };
-
     const onBlur = () => {
-      inputState.spacePressed = false;
+      lastAltAt = 0;
     };
 
     window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", onBlur);
 
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", onBlur);
     };
   }, []);

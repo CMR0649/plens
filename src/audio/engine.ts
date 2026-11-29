@@ -82,6 +82,7 @@ class AudioEngine {
   private starting = false;
   private startSeconds = 0;
   private startContextTime = 0;
+  private lastStartTick = 0;
 
   constructor() {
     useProjectStore.subscribe((state, previous) => {
@@ -762,6 +763,7 @@ class AudioEngine {
       }
     }
 
+    this.lastStartTick = position;
     this.startSeconds = tickToSeconds(
       position,
       project.ppq,
@@ -782,6 +784,10 @@ class AudioEngine {
       SCHEDULER_INTERVAL_MS,
     );
     this.rafId = requestAnimationFrame(this.updatePlayhead);
+  }
+
+  getLastStartTick(): number {
+    return this.lastStartTick;
   }
 
   pause(): void {

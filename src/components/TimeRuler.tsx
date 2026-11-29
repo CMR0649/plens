@@ -31,6 +31,7 @@ export function TimeRuler({ height, leftPadding = 0, barWidth = 1 }: TimeRulerPr
     let startTick = 0;
     let moved = false;
     let currentTick = 0;
+    let mode: "seek" | "loop" = "seek";
 
     const tokens = () => {
       const styles = getComputedStyle(document.documentElement);
@@ -62,9 +63,9 @@ export function TimeRuler({ height, leftPadding = 0, barWidth = 1 }: TimeRulerPr
       const xOf = (tick: number) => leftPadding + (tick - scroll) * ppx;
       const barTicks = ticksPerBar(project.ppq, project.timeSignature);
       const beatTicks = ticksPerBeat(project.ppq, project.timeSignature);
-      const startTick = Math.max(0, scroll);
+      const viewStartTick = Math.max(0, scroll);
       const endTick = scroll + width / ppx;
-      const firstBar = Math.floor(startTick / barTicks);
+      const firstBar = Math.floor(viewStartTick / barTicks);
       const lastBar = Math.ceil(endTick / barTicks);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -72,7 +73,7 @@ export function TimeRuler({ height, leftPadding = 0, barWidth = 1 }: TimeRulerPr
       ctx.fillStyle = palette.bg;
       ctx.fillRect(0, 0, width, height);
 
-      for (let beat = Math.floor(startTick / beatTicks) * beatTicks; beat <= endTick; beat += beatTicks) {
+      for (let beat = Math.floor(viewStartTick / beatTicks) * beatTicks; beat <= endTick; beat += beatTicks) {
         const x = xOf(beat);
         if (x < 0 || x > width) continue;
         ctx.fillStyle = palette.beat;
@@ -91,7 +92,7 @@ export function TimeRuler({ height, leftPadding = 0, barWidth = 1 }: TimeRulerPr
         ctx.fillText(String(bar + 1), Math.round(x) + 2, 3);
       }
 
-      const dragActive = pointerId !== null && moved;
+      const dragActive = pointerId !== null && moved && mode === "loop";
       const loopStart = dragActive
         ? Math.min(startTick, currentTick)
         : Math.min(ui.loopStartTick, ui.loopEndTick);
@@ -151,21 +152,25 @@ export function TimeRuler({ height, leftPadding = 0, barWidth = 1 }: TimeRulerPr
       startTick = pointTick(event.clientX);
       currentTick = startTick;
       moved = false;
+      mode = event.ctrlKey || event.metaKey ? "loop" : "seek";
       canvas.setPointerCapture(pointerId);
     };
     const move = (event: PointerEvent) => {
       if (pointerId !== event.pointerId) return;
       currentTick = pointTick(event.clientX);
       moved = moved || Math.abs(event.clientX - startX) > 3;
+      if (mode === "seek") {
+        useUiStore.getState().setPlayheadTick(currentTick);
+      }
       schedule();
     };
     const up = (event: PointerEvent) => {
       if (pointerId !== event.pointerId) return;
       pointerId = null;
-      if (moved && currentTick !== startTick) {
+      if (mode === "loop" && moved && currentTick !== startTick) {
         audioEngine.setLoopRegion(startTick, currentTick);
       } else {
-        audioEngine.seek(startTick);
+        audioEngine.seek(moved ? currentTick : startTick);
       }
       schedule();
     };

@@ -23,7 +23,6 @@ import {
   type SnapId,
 } from "../editor/snap";
 import { createNoteId } from "../editor/ids";
-import { inputState } from "../editor/inputState";
 import { drawPianoRoll } from "../editor/draw";
 import { readCanvasPalette } from "../editor/theme";
 import type { Note, Project, Track, Viewport } from "../types";
@@ -254,11 +253,6 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         return;
       }
 
-      if (inputState.spacePressed) {
-        canvas.style.cursor = "grab";
-        return;
-      }
-
       const geom = geometry();
       const ui = useUiStore.getState();
 
@@ -294,10 +288,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
 
       event.preventDefault();
 
-      if (
-        event.button === 1 ||
-        (event.button === 0 && inputState.spacePressed)
-      ) {
+      if (event.button === 1) {
         gesture = {
           kind: "pan",
           startX: x,
