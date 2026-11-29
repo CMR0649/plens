@@ -37,6 +37,7 @@ PitchLens 是开源扒谱辅助工具：在同一个桌面工作台里完成多�
 - Node.js **26.13.1**（`package.json` 支持 `^20.19.0 || >=22.12.0`）
 - pnpm **12.23.0**
 - Rust **1.95.0**（edition 2024；Tauri 2 需要较新的稳定版 Rust）
+  - 若 `cargo` 不在 PATH，`pnpm build:desktop` 会自动查找 `~/.cargo/bin` 与 `~/.rustup/toolchains/<version>/bin`。
 - Linux（Arch）实测系统依赖：`webkit2gtk-4.1`、`gtk3`、`libsoup3`、`librsvg`、`base-devel`
 
 Linux 安装示例（Arch）：
