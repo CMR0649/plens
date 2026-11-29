@@ -22,6 +22,8 @@ export interface CanvasPalette {
   keyBlack: string;
   keySeparator: string;
   keyLabel: string;
+  keyHoverWhite: string;
+  keyHoverBlack: string;
   noteText: string;
   noteFill: string;
   noteEdge: string;
@@ -59,6 +61,8 @@ export function readCanvasPalette(): CanvasPalette {
     keyBlack: readToken(styles, "--key-black"),
     keySeparator: readToken(styles, "--key-separator"),
     keyLabel: readToken(styles, "--key-label"),
+    keyHoverWhite: readToken(styles, "--key-hover-white"),
+    keyHoverBlack: readToken(styles, "--key-hover-black"),
     noteText: readToken(styles, "--note-text"),
     noteFill: readToken(styles, "--note-fill"),
     noteEdge: readToken(styles, "--note-edge"),

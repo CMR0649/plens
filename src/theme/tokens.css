@@ -65,6 +65,8 @@
   --key-black: #000000;
   --key-separator: #666666;
   --key-label: #666666;
+  --key-hover-white: #d8d8d8;
+  --key-hover-black: #1b1b1b;
   --part-bar: #0e5989;
   --note-fill: #0057ab;
   --note-edge: #008fec;

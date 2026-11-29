@@ -34,6 +34,7 @@ interface DrawPianoRollOptions {
   loopEndTick: number;
   palette: CanvasPalette;
   gesture: Gesture;
+  hoverPitch: number | null;
   spectrum: SpectrumRenderInput | null;
 }
 
@@ -390,16 +391,26 @@ function drawKeyboard(
     const black = isBlackKey(pitch);
     const active =
       gesture?.kind === "keyboard" && gesture.pitch === pitch;
+    const drawing =
+      gesture?.kind === "draw" && gesture.note.midi === pitch;
+    const hovered = !gesture && options.hoverPitch === pitch;
     const height = Math.max(1, viewport.rowHeight);
+    const filled = drawing
+      ? palette.noteFill
+      : active
+        ? palette.accent
+        : null;
 
     ctx.fillStyle = palette.keyWhite;
     ctx.fillRect(0, y, geometry.gridLeft, height);
 
     if (black) {
-      ctx.fillStyle = active ? palette.accent : palette.keyBlack;
+      ctx.fillStyle =
+        filled ??
+        (hovered ? palette.keyHoverBlack : palette.keyBlack);
       ctx.fillRect(0, y, Math.round(geometry.gridLeft * 0.52), height);
-    } else if (active) {
-      ctx.fillStyle = palette.accent;
+    } else if (filled || hovered) {
+      ctx.fillStyle = filled ?? palette.keyHoverWhite;
       ctx.fillRect(0, y, geometry.gridLeft, height);
     }
 

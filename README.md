@@ -67,13 +67,13 @@ pnpm tauri dev
 pnpm build:desktop
 ```
 
-该脚本先执行 `pnpm typecheck`，再执行 `pnpm tauri build`。默认构建本机原生包：Linux `deb`、Windows `nsis`、macOS `dmg`；需要其他包时显式传 `--bundles`。构建产物位于：
+该脚本先执行 `pnpm typecheck`，再执行 `pnpm tauri build --no-bundle`，只生成当前平台的可执行文件，不生成安装包：
 
-- Linux：`src-tauri/target/release/bundle/`
-- Windows：`src-tauri/target/release/bundle/`
-- macOS：`src-tauri/target/release/bundle/`
+- Linux：`src-tauri/target/release/plens`
+- Windows：`src-tauri/target/release/plens.exe`
+- macOS：`src-tauri/target/release/plens`
 
-只构建某一种包时可直接调用 Tauri：
+需要安装包时可显式传 Tauri 打包参数，例如 Linux：
 
 ```bash
 pnpm tauri build --bundles deb
@@ -81,13 +81,13 @@ pnpm tauri build --bundles deb
 
 ### 运行已构建程序
 
-Linux 可直接运行 release 二进制：
+直接运行 release 可执行文件：
 
 ```bash
 ./src-tauri/target/release/plens
 ```
 
-或运行 `bundle/` 下的安装包/AppImage。
+CI 使用相同方式，为 Linux x86_64、Windows x86_64、macOS arm64 生成可执行文件。
 
 ### 检查与测试
 

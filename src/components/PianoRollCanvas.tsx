@@ -1,7 +1,12 @@
 import { memo, useEffect, useRef } from "react";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
-import { previewPitch } from "../audio/previewSynth";
+import {
+  previewPitch,
+  startPreviewPitch,
+  stopPreviewPitch,
+  updatePreviewPitch,
+} from "../audio/previewSynth";
 import { audioEngine } from "../audio/engine";
 import { useSpectrumSettings } from "../spectrum/settingsStore";
 import { useSpectrumData } from "../spectrum/dataStore";
@@ -125,6 +130,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
     let gesture: Gesture = null;
     let rafId: number | null = null;
     let activePointer: number | null = null;
+    let hoverPitch: number | null = null;
 
     const geometry = () => getGeometry(cssWidth, cssHeight);
 
@@ -187,6 +193,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         loopEndTick: ui.loopEndTick,
         palette,
         gesture,
+        hoverPitch,
         spectrum,
       });
     };
@@ -245,6 +252,18 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
         x: event.clientX - rect.left,
         y: event.clientY - rect.top,
       };
+    };
+
+    const updateHover = (x: number, y: number) => {
+      const geom = geometry();
+      const next =
+        !gesture && x >= geom.gridLeft && y >= geom.gridTop
+          ? clamp(yToPitch(y, useUiStore.getState().viewport, geom), 0, PITCH_COUNT - 1)
+          : null;
+      if (next !== hoverPitch) {
+        hoverPitch = next;
+        scheduleDraw();
+      }
     };
 
     const updateCursor = (x: number, y: number) => {
@@ -426,6 +445,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
           velocity: 100,
         },
       };
+      startPreviewPitch(pitch, 100);
       activePointer = event.pointerId;
       canvas.setPointerCapture(event.pointerId);
       scheduleDraw();
@@ -438,6 +458,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
 
       if (!gesture) {
         updateCursor(x, y);
+        updateHover(x, y);
         return;
       }
 
@@ -481,6 +502,11 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
           1,
           endTick - gesture.note.startTick,
         );
+        const pitch = clamp(yToPitch(y, ui.viewport, geom), 0, PITCH_COUNT - 1);
+        if (gesture.note.midi !== pitch) {
+          gesture.note.midi = pitch;
+          updatePreviewPitch(pitch);
+        }
         scheduleDraw();
         return;
       }
@@ -591,6 +617,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
     };
 
     const clearGesture = () => {
+      stopPreviewPitch();
       if (
         activePointer !== null &&
         canvas.hasPointerCapture(activePointer)
@@ -634,7 +661,6 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       if (current.kind === "draw") {
         useProjectStore.getState().addNotes(track.id, [current.note]);
         ui.setSelection([current.note.id]);
-        previewPitch(current.note.midi, current.note.velocity, 190);
       } else if (current.kind === "note" && current.moved) {
         if (current.mode === "copy") {
           const copies = current.originals.map((note) => ({
@@ -753,6 +779,13 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       updateCursor(x, y);
     };
 
+    const onPointerLeave = () => {
+      if (hoverPitch !== null) {
+        hoverPitch = null;
+        scheduleDraw();
+      }
+    };
+
     const onContextMenu = (event: MouseEvent) => {
       event.preventDefault();
       const { x, y } = getPoint(event);
@@ -794,6 +827,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerup", onPointerUp);
     canvas.addEventListener("pointercancel", onPointerCancel);
+    canvas.addEventListener("pointerleave", onPointerLeave);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     canvas.addEventListener("contextmenu", onContextMenu);
     window.addEventListener("blur", onPointerCancel);
@@ -811,7 +845,9 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
       canvas.removeEventListener("pointercancel", onPointerCancel);
+      canvas.removeEventListener("pointerleave", onPointerLeave);
       canvas.removeEventListener("wheel", onWheel);
+      stopPreviewPitch();
       canvas.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("blur", onPointerCancel);
     };

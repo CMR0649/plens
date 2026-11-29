@@ -82,14 +82,9 @@ function run(args) {
 
 ensureRustToolchain();
 const extra = process.argv.slice(2);
-const defaultBundles = {
-  linux: "deb",
-  win32: "nsis",
-  darwin: "dmg",
-}[process.platform];
-const bundleArgs =
-  extra.length > 0 || !defaultBundles ? [] : ["--bundles", defaultBundles];
 
 run(["typecheck"]);
-run(["tauri", "build", ...bundleArgs, ...extra]);
-console.log("\n构建完成。产物位于 src-tauri/target/release/bundle/。");
+run(["tauri", "build", ...(extra.length > 0 ? extra : ["--no-bundle"])]);
+const targetDir = process.env.CARGO_TARGET_DIR ?? join("src-tauri", "target");
+const executable = isWindows ? "plens.exe" : "plens";
+console.log(`\n构建完成。可执行文件：${join(targetDir, "release", executable)}`);
