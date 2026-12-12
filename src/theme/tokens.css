@@ -57,14 +57,20 @@
   --meter-red: #b51926;
 
   /* 卷帘 */
-  --roll-row-white: #17191c;
-  --roll-row-black: #0a0b0c;
+  --roll-row-white: #1b1d20;
+  --roll-row-black: #020203;
   --roll-row-line: #2a2a2a;
   --roll-bar-line: #666666;
-  --key-white: #ffffff;
+  --key-white: #fefefe;
   --key-black: #000000;
+  --key-seam: #b2b2b2;
+  --key-left-start: #0f0f0f;
+  --key-left-end: #383838;
+  --key-right-start: #5e5e5e;
+  --key-right-end: #0c0c0c;
+  --key-divider: #656565;
   --key-separator: #666666;
-  --key-label: #666666;
+  --key-label: #686868;
   --key-hover-white: #d8d8d8;
   --key-hover-black: #1b1b1b;
   --part-bar: #0e5989;

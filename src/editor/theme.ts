@@ -20,10 +20,17 @@ export interface CanvasPalette {
   monoFont: string;
   keyWhite: string;
   keyBlack: string;
+  keySeam: string;
+  keyLeftStart: string;
+  keyLeftEnd: string;
+  keyRightStart: string;
+  keyRightEnd: string;
+  keyDivider: string;
   keySeparator: string;
   keyLabel: string;
   keyHoverWhite: string;
   keyHoverBlack: string;
+  sansFont: string;
   noteText: string;
   noteFill: string;
   noteEdge: string;
@@ -59,10 +66,17 @@ export function readCanvasPalette(): CanvasPalette {
     monoFont: readToken(styles, "--font-mono"),
     keyWhite: readToken(styles, "--key-white"),
     keyBlack: readToken(styles, "--key-black"),
+    keySeam: readToken(styles, "--key-seam"),
+    keyLeftStart: readToken(styles, "--key-left-start"),
+    keyLeftEnd: readToken(styles, "--key-left-end"),
+    keyRightStart: readToken(styles, "--key-right-start"),
+    keyRightEnd: readToken(styles, "--key-right-end"),
+    keyDivider: readToken(styles, "--key-divider"),
     keySeparator: readToken(styles, "--key-separator"),
     keyLabel: readToken(styles, "--key-label"),
     keyHoverWhite: readToken(styles, "--key-hover-white"),
     keyHoverBlack: readToken(styles, "--key-hover-black"),
+    sansFont: readToken(styles, "--font-sans"),
     noteText: readToken(styles, "--note-text"),
     noteFill: readToken(styles, "--note-fill"),
     noteEdge: readToken(styles, "--note-edge"),

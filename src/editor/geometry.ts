@@ -8,6 +8,7 @@ import {
   NOTE_VERTICAL_PADDING,
   PITCH_COUNT,
   KEYBOARD_WIDTH,
+  KEYBOARD_UNIT,
 } from "./constants";
 import type { Note } from "../types";
 
@@ -33,8 +34,18 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-export function getGeometry(width: number, height: number): CanvasGeometry {
-  const gridLeft = KEYBOARD_WIDTH;
+/** 按行高换算键盘列宽（≈3.9h，随纵向缩放同步）。 */
+export function keyboardWidthFor(rowHeight: number): number {
+  return Math.max(24, Math.round(KEYBOARD_UNIT * rowHeight));
+}
+
+export function getGeometry(
+  width: number,
+  height: number,
+  rowHeight?: number,
+): CanvasGeometry {
+  const gridLeft =
+    rowHeight != null ? keyboardWidthFor(rowHeight) : KEYBOARD_WIDTH;
   const gridTop = 0;
 
   return {
@@ -138,6 +149,47 @@ export function noteRect(
 
 export function isBlackKey(pitch: number): boolean {
   return [1, 3, 6, 8, 10].includes(((pitch % 12) + 12) % 12);
+}
+
+/** 白键带宽 W 与行高 h 的比值：W = WHITE_UNIT * h（一个八度 7 条白键缝 = 12h）。 */
+export const WHITE_UNIT = 12 / 7;
+
+/** 黑键中心相对八度锚点（B|C 缝）的 ×W 坐标（真钢琴骑缝位置）。 */
+export const BLACK_KEY_CENTER_W: Record<number, number> = {
+  1: 0.875, // C#
+  3: 2.125, // D#
+  6: 3.875, // F#
+  8: 5.0, // G#
+  10: 6.125, // A#
+};
+
+/** 白键音级 → 白键缝带序号 k（0..6，带 k 位于缝 k 与缝 k+1 之间）。 */
+export const WHITE_KEY_BAND: Record<number, number> = {
+  0: 0, // C
+  2: 1, // D
+  4: 2, // E
+  5: 3, // F
+  7: 4, // G
+  9: 5, // A
+  11: 6, // B
+};
+
+export function pitchClass(pitch: number): number {
+  return ((pitch % 12) + 12) % 12;
+}
+
+/** 返回该音高所在八度的 C 音 MIDI 号（八度基音）。 */
+export function octaveBase(pitch: number): number {
+  return pitch - pitchClass(pitch);
+}
+
+/** 该音高所在八度的锚点 y（= B|C 缝 = C 行底边）。 */
+export function octaveAnchorY(
+  pitch: number,
+  viewport: Viewport,
+  geometry: CanvasGeometry,
+): number {
+  return pitchToY(octaveBase(pitch), viewport, geometry) + viewport.rowHeight;
 }
 
 const NOTE_NAMES = [

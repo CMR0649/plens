@@ -91,6 +91,16 @@
   cursor: default;
 }
 
+.menubar-dropdown__trailing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menubar-dropdown__check {
+  color: var(--display-text);
+}
+
 .menubar-dropdown__shortcut {
   color: var(--text-dim);
   font-family: var(--font-mono);

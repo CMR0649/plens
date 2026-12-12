@@ -132,7 +132,12 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
     let activePointer: number | null = null;
     let hoverPitch: number | null = null;
 
-    const geometry = () => getGeometry(cssWidth, cssHeight);
+    const geometry = () =>
+      getGeometry(
+        cssWidth,
+        cssHeight,
+        useUiStore.getState().viewport.rowHeight,
+      );
 
     const activeTrack = (): Track | undefined => {
       const ui = useUiStore.getState();
@@ -254,10 +259,12 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
       };
     };
 
-    const updateHover = (x: number, y: number) => {
+    const updateHover = (y: number) => {
       const geom = geometry();
+      // 悬停高亮覆盖钢琴键与卷帘区域：鼠标落在某个音高行时，
+      // 左侧对应琴键（含黑键及其右侧白键区域）都会变深。
       const next =
-        !gesture && x >= geom.gridLeft && y >= geom.gridTop
+        !gesture && y >= geom.gridTop
           ? clamp(yToPitch(y, useUiStore.getState().viewport, geom), 0, PITCH_COUNT - 1)
           : null;
       if (next !== hoverPitch) {
@@ -458,7 +465,7 @@ export const PianoRollCanvas = memo(function PianoRollCanvas() {
 
       if (!gesture) {
         updateCursor(x, y);
-        updateHover(x, y);
+        updateHover(y);
         return;
       }
 

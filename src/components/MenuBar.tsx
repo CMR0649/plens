@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "react-aria-components";
+import { Check } from "lucide-react";
 import { useStore } from "zustand";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useProjectStore } from "../state/projectStore";
@@ -18,6 +19,7 @@ interface MenuItem {
   label: string;
   shortcut?: string;
   disabled?: boolean;
+  checked?: boolean;
   action: () => void;
 }
 
@@ -128,11 +130,16 @@ function DropdownMenu({
                   }}
                 >
                   <span>{item.label}</span>
-                  {item.shortcut ? (
-                    <span className="menubar-dropdown__shortcut">
-                      {item.shortcut}
-                    </span>
-                  ) : null}
+                  <span className="menubar-dropdown__trailing">
+                    {item.checked ? (
+                      <Check className="menubar-dropdown__check" size={13} />
+                    ) : null}
+                    {item.shortcut ? (
+                      <span className="menubar-dropdown__shortcut">
+                        {item.shortcut}
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               ))}
             </div>,
@@ -148,6 +155,8 @@ export function MenuBar() {
   const toggleInspector = useUiStore((state) => state.toggleInspector);
   const ghostNotesVisible = useUiStore((state) => state.ghostNotesVisible);
   const toggleGhostNotes = useUiStore((state) => state.toggleGhostNotes);
+  const loopEnabled = useUiStore((state) => state.loopEnabled);
+  const metronomeEnabled = useUiStore((state) => state.metronomeEnabled);
   const setSettingsOpen = useUiStore((state) => state.setSettingsOpen);
   const aboutOpen = useUiStore((state) => state.aboutOpen);
   const setAboutOpen = useUiStore((state) => state.setAboutOpen);
@@ -216,11 +225,13 @@ export function MenuBar() {
             { label: "暂停", action: () => audioEngine.pause() },
             { label: "停止", action: () => audioEngine.stop() },
             {
-              label: "循环",
+              label: "循环播放",
+              checked: loopEnabled,
               action: () => audioEngine.toggleLoop(),
             },
             {
               label: "节拍器",
+              checked: metronomeEnabled,
               action: () => useUiStore.getState().toggleMetronome(),
             },
           ]}

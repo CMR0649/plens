@@ -11,7 +11,7 @@ import { setupAudioDrop } from "../audio/importAudio";
 import { startMeterLoop } from "../audio/meterStore";
 import { useKeyboardShortcuts } from "../editor/useKeyboardShortcuts";
 import { useUiStore } from "../state/uiStore";
-import { KEYBOARD_WIDTH } from "../editor/constants";
+import { keyboardWidthFor } from "../editor/geometry";
 import "./app.css";
 
 export function App() {
@@ -34,7 +34,8 @@ export function App() {
     }
     const visibleTicks = Math.max(
       1,
-      (window.innerWidth - KEYBOARD_WIDTH - 18) / viewport.pixelsPerTick,
+      (window.innerWidth - keyboardWidthFor(viewport.rowHeight) - 18) /
+        viewport.pixelsPerTick,
     );
     const relative = playheadTick - viewport.scrollX;
 

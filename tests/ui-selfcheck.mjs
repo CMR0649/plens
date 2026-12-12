@@ -82,7 +82,7 @@ await send("Emulation.setDeviceMetricsOverride", {
 });
 await reload();
 
-const tokens = await evaluate(`(()=>{const s=getComputedStyle(document.documentElement);const names=['--bg-menubar','--bg-toolbar','--bg-track-header','--bg-track-lane','--bg-bottombar','--btn-face','--btn-face-hover','--btn-face-active','--display-bg','--display-text','--text-primary','--text-secondary','--grid-bar-line-track','--grid-beat-line','--clip-fill','--clip-border','--clip-contour','--track-row-active-bg','--track-row-border','--track-num-bg','--track-num-active','--track-label-bg','--btn-emsr-face','--slider-fill','--slider-slot','--slider-handle','--meter-slot','--meter-green','--meter-yellow','--meter-red','--roll-row-white','--roll-row-black','--key-white','--key-black','--note-fill','--note-edge','--playhead','--part-bar'];return Object.fromEntries(names.map(n=>[n,s.getPropertyValue(n).trim()]));})()`);
+const tokens = await evaluate(`(()=>{const s=getComputedStyle(document.documentElement);const names=['--bg-menubar','--bg-toolbar','--bg-track-header','--bg-track-lane','--bg-bottombar','--btn-face','--btn-face-hover','--btn-face-active','--display-bg','--display-text','--text-primary','--text-secondary','--grid-bar-line-track','--grid-beat-line','--clip-fill','--clip-border','--clip-contour','--track-row-active-bg','--track-row-border','--track-num-bg','--track-num-active','--track-label-bg','--btn-emsr-face','--slider-fill','--slider-slot','--slider-handle','--meter-slot','--meter-green','--meter-yellow','--meter-red','--roll-row-white','--roll-row-black','--key-white','--key-black','--key-seam','--key-left-start','--key-left-end','--key-right-start','--key-right-end','--key-divider','--key-label','--key-hover-white','--key-hover-black','--note-fill','--note-edge','--playhead','--part-bar'];return Object.fromEntries(names.map(n=>[n,s.getPropertyValue(n).trim()]));})()`);
 const expectedTokens = {
   "--bg-menubar": "#171819",
   "--bg-toolbar": "#4f4f4f",
@@ -114,10 +114,19 @@ const expectedTokens = {
   "--meter-green": "#66b88a",
   "--meter-yellow": "#d9df75",
   "--meter-red": "#b51926",
-  "--roll-row-white": "#17191c",
-  "--roll-row-black": "#0a0b0c",
-  "--key-white": "#ffffff",
+  "--roll-row-white": "#1b1d20",
+  "--roll-row-black": "#020203",
+  "--key-white": "#fefefe",
   "--key-black": "#000000",
+  "--key-seam": "#b2b2b2",
+  "--key-left-start": "#0f0f0f",
+  "--key-left-end": "#383838",
+  "--key-right-start": "#5e5e5e",
+  "--key-right-end": "#0c0c0c",
+  "--key-divider": "#656565",
+  "--key-label": "#686868",
+  "--key-hover-white": "#d8d8d8",
+  "--key-hover-black": "#1b1b1b",
   "--note-fill": "#0057ab",
   "--note-edge": "#008fec",
   "--playhead": "#e6e6e6",
@@ -155,15 +164,69 @@ check("主工具栏底 #4F4F4F", colorNear(computed.mainBg, "rgb(79,79,79)"), co
 
 await evaluate(`(()=>{const {useProjectStore,useUiStore}=window.__PITCHLENS_DEV__;useProjectStore.setState({project:{title:'自检',ppq:480,tempoMap:[{tick:0,bpm:120}],timeSignature:{numerator:4,denominator:4},tracks:[{id:'m',name:'M',color:'var(--track-blue)',kind:'midi',notes:[{id:'n',midi:60,startTick:0,durationTick:480,velocity:100}],gain:1,pan:0,mute:false,solo:false}]}});useProjectStore.temporal.getState().clear();useUiStore.setState({selectedTrackId:'m',selectedNoteIds:[],viewport:{scrollX:0,scrollY:1240,rowHeight:20,pixelsPerTick:0.175},activeTool:'select',playheadTick:0,isPlaying:false});return true;})()`);
 await wait(350);
-const canvasPixels = await evaluate(`(()=>{const c=document.querySelector('.piano-roll-canvas'),ctx=c.getContext('2d'),dpr=c.width/c.getBoundingClientRect().width;const p=(x,y)=>[...ctx.getImageData(Math.round(x*dpr),Math.round(y*dpr),1,1).data];return {note:p(100,110),noteEdge:p(100,100),whiteKey:p(50,110),blackKey:p(20,86),rowWhite:p(500,110)};})()`);
+const canvasPixels = await evaluate(`(()=>{const c=document.querySelector('.piano-roll-canvas'),ctx=c.getContext('2d'),dpr=c.width/c.getBoundingClientRect().width;const p=(x,y)=>[...ctx.getImageData(Math.round(x*dpr),Math.round(y*dpr),1,1).data];return {note:p(100,110),noteEdge:p(100,100)};})()`);
 check("音符中心 #0057AB", colorNear(canvasPixels.note.join(","), "rgb(0,87,171)"), canvasPixels.note.join(","));
 check("音符顶边 #008FEC", colorNear(canvasPixels.noteEdge.join(","), "rgb(0,143,236)"), canvasPixels.noteEdge.join(","));
-check("白键 #FFFFFF", colorNear(canvasPixels.whiteKey.join(","), "rgb(255,255,255)", 0), canvasPixels.whiteKey.join(","));
-check("黑键 #000000", colorNear(canvasPixels.blackKey.join(","), "rgb(0,0,0)", 0), canvasPixels.blackKey.join(","));
-check("白键行 #17191C", colorNear(canvasPixels.rowWhite.join(","), "rgb(23,25,28)"), canvasPixels.rowWhite.join(","));
 
-const blackKeyWidth = await evaluate(`(()=>{const c=document.querySelector('.piano-roll-canvas'),ctx=c.getContext('2d'),dpr=c.width/c.getBoundingClientRect().width;const y=Math.round(86*dpr);const data=ctx.getImageData(0,y,Math.round(78*dpr),1).data;let last=0;for(let x=0;x<data.length/4;x++){if(data[x*4]<10)last=x;}return (last+1)/dpr;})()`);
-check("黑键宽度 52%±2", near(blackKeyWidth, 78 * 0.52, 2), String(blackKeyWidth));
+// 钢琴键盘 / 网格：按骑缝式几何取值（h=20, scrollY=1240）。
+const kb = await evaluate(`(()=>{
+  const {useUiStore}=window.__PITCHLENS_DEV__;
+  const vp=useUiStore.getState().viewport;const h=vp.rowHeight,scrollY=vp.scrollY;
+  const c=document.querySelector('.piano-roll-canvas'),rect=c.getBoundingClientRect(),dpr=c.width/rect.width,ctx=c.getContext('2d');
+  const W=12*h/7;const pitchTop=p=>(127-p)*h-scrollY;const anchor=cP=>pitchTop(cP)+h;
+  const px=(x,y)=>[...ctx.getImageData(Math.round(x*dpr),Math.round(y*dpr),1,1).data].slice(0,3);
+  const cssH=rect.height;
+  // x=12 列扫描黑键（避开左侧 5px 边框渐变）
+  const col=ctx.getImageData(Math.round(12*dpr),0,1,c.height).data;const runs=[];let s=-1;
+  for(let y=0;y<c.height;y++){const r=col[y*4],g=col[y*4+1],b=col[y*4+2];const isB=r<30&&g<30&&b<30;if(isB&&s<0)s=y;if(!isB&&s>=0){runs.push({top:s/dpr,height:(y-s)/dpr,center:(s+(y-s)/2)/dpr});s=-1;}}
+  if(s>=0)runs.push({top:s/dpr,height:(c.height-s)/dpr,center:(s+(c.height-s)/2)/dpr});
+  const a4=anchor(60);
+  const seamAt=(k)=>{const y=a4-k*W;const yc=Math.round(y);let found=false;for(let dy=-2;dy<=2;dy++){const q=px(60,yc+dy);if(Math.abs(q[0]-178)<16&&Math.abs(q[1]-178)<16&&Math.abs(q[2]-178)<16){found=true;break;}}return {y:yc,found,left:px(20,yc)};};
+  const map={1:0.875,3:2.125,6:3.875,8:5.0,10:6.125};
+  const expected=[];
+  for(let oct=0;oct<=120;oct+=12){const a=anchor(oct);for(const pc in map){const ctr=a-map[pc]*W;if(ctr>-5&&ctr<cssH+5)expected.push({pc:+pc,oct,center:ctr});}}
+  // 黑键右缘宽度（y=a4-0.875W 处）
+  const yBW=Math.round((a4-0.875*W)*dpr);const row=ctx.getImageData(0,yBW,Math.round(78*dpr),1).data;let last=0;for(let x=0;x<row.length/4;x++){if(row[x*4]<10)last=x;}
+  return {h:vp.rowHeight,W,a4,dpr,cssH,runs,expected,
+    whiteSurface:px(66,a4-0.5*W),blackKeyPx:px(20,a4-0.875*W),
+    blackWidth:(last+1)/dpr,
+    gridWhite:px(500,pitchTop(60)+h/2),gridBlack:px(500,pitchTop(61)+h/2),
+    seam0:seamAt(0),seam1:seamAt(1),seam3:seamAt(3)};
+})()`);
+check("白键表面 #FEFEFE", colorNear(kb.whiteSurface.join(","), "rgb(254,254,254)", 1), kb.whiteSurface.join(","));
+check("黑键 #000000", colorNear(kb.blackKeyPx.join(","), "rgb(0,0,0)", 1), kb.blackKeyPx.join(","));
+check("网格白键行 #1B1D20", colorNear(kb.gridWhite.join(","), "rgb(27,29,32)", 1), kb.gridWhite.join(","));
+check("网格黑键行 #020203", colorNear(kb.gridBlack.join(","), "rgb(2,2,3)", 1), kb.gridBlack.join(","));
+check("缝节距 W=12h/7", near(kb.W, 12 * kb.h / 7, 0.01), String(kb.W));
+check("B|C 全宽缝(锚点)", kb.seam0.found && colorNear(kb.seam0.left.join(","), "rgb(178,178,178)", 16), JSON.stringify(kb.seam0));
+check("E|F 全宽缝", kb.seam3.found && colorNear(kb.seam3.left.join(","), "rgb(178,178,178)", 16), JSON.stringify(kb.seam3));
+check("C|D 缝被黑键遮左段", kb.seam1.found && colorNear(kb.seam1.left.join(","), "rgb(0,0,0)", 1), JSON.stringify(kb.seam1));
+check("黑键贴左约半列宽", near(kb.blackWidth, 78 * 0.49, 2), String(kb.blackWidth));
+const visRuns = kb.runs.filter((r) => r.top >= 2 && r.top + r.height <= kb.cssH - 2);
+const visExpected = kb.expected.filter((e) => e.center >= 10 && e.center <= kb.cssH - 10);
+const avgBlackHeight = visRuns.length ? visRuns.reduce((a, b) => a + b.height, 0) / visRuns.length : 0;
+check("黑键高 0.5W(±2.5)", near(avgBlackHeight, 0.5 * kb.W, 2.5), avgBlackHeight.toFixed(2));
+// 黑键中心全部落在骑缝公式位置（3:1 / 1:3 / 3:1 / 1:1 / 1:3）
+const centerMatched = visExpected.every((e) => visRuns.some((r) => Math.abs(r.center - e.center) <= 2));
+const runMatched = visRuns.every((r) => visExpected.some((e) => Math.abs(r.center - e.center) <= 2));
+check("黑键中心符合骑缝公式", visRuns.length > 0 && centerMatched && runMatched, JSON.stringify({ runs: visRuns.map((r) => +r.center.toFixed(1)), expected: visExpected.map((e) => +e.center.toFixed(1)) }));
+
+// 悬停黑键整行高亮（白键→浅灰、黑键→深灰）
+const canvasRect = await evaluate(`(()=>{const r=document.querySelector('.piano-roll-canvas').getBoundingClientRect();return {left:r.left,top:r.top};})()`);
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: canvasRect.left + 300, y: canvasRect.top + 90 });
+await wait(160);
+const hoverPixels = await evaluate(`(()=>{const c=document.querySelector('.piano-roll-canvas'),ctx=c.getContext('2d'),dpr=c.width/c.getBoundingClientRect().width;const p=(x,y)=>[...ctx.getImageData(Math.round(x*dpr),Math.round(y*dpr),1,1).data].slice(0,3);return {black:p(20,90),whiteRight:p(60,90)};})()`);
+check("悬停黑键-黑键变深灰 ~#777", near(hoverPixels.black[0], 119, 8), hoverPixels.black.join(","));
+check("悬停黑键-右侧白区变浅灰 ~#EA", near(hoverPixels.whiteRight[0], 234, 8), hoverPixels.whiteRight.join(","));
+await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: canvasRect.left + 300, y: canvasRect.top - 6 });
+await wait(120);
+
+// 走带菜单：循环播放/节拍器启用时在末尾显示对钩。
+const transportRows = await evaluate(`(async () => {const { useUiStore } = window.__PITCHLENS_DEV__;const prev = { loop: useUiStore.getState().loopEnabled, metro: useUiStore.getState().metronomeEnabled };useUiStore.setState({ loopEnabled: true, metronomeEnabled: false });await new Promise((r) => setTimeout(r, 120));const btn = [...document.querySelectorAll('.menubar-item')].find((e) => e.textContent.trim() === '走带');btn.click();await new Promise((r) => setTimeout(r, 180));const rows = [...document.querySelectorAll('.menubar-dropdown__item')].map((e) => ({ text: e.textContent.replace(/\\s+/g, ''), checked: !!e.querySelector('.menubar-dropdown__check') }));btn.click();await new Promise((r) => setTimeout(r, 80));useUiStore.setState({ loopEnabled: prev.loop, metronomeEnabled: prev.metro });return rows;})()`);
+const loopRow = transportRows.find((r) => r.text.startsWith("循环播放"));
+const metroRow = transportRows.find((r) => r.text.startsWith("节拍器"));
+check("走带-循环播放启用显示对钩", loopRow?.checked === true, JSON.stringify(loopRow));
+check("走带-节拍器未启用不显示对钩", metroRow?.checked === false, JSON.stringify(metroRow));
 
 await evaluate(`(()=>{const {useProjectStore,useUiStore,useMeterStore}=window.__PITCHLENS_DEV__;const audio={hash:'self',name:'self.wav',format:'wav',sampleRate:44100,channels:2,frames:88200,durationSeconds:2,peaks:[]};useProjectStore.setState({project:{title:'自检',ppq:480,tempoMap:[{tick:0,bpm:120}],timeSignature:{numerator:4,denominator:4},tracks:[{id:'a',name:'A',color:'var(--track-blue)',kind:'audio',notes:[],audio,offsetTick:0,gain:1,pan:0,mute:false,solo:false}]}});useProjectStore.temporal.getState().clear();useUiStore.setState({selectedTrackId:'a',selectedNoteIds:[]});useMeterStore.setState({manual:true,tracks:{a:{left:-60,right:-60}},master:{left:-60,right:-60}});return true;})()`);
 await wait(200);

@@ -1,4 +1,6 @@
 export const KEYBOARD_WIDTH = 78;
+/** 键盘列宽 = KEYBOARD_UNIT × 行高（提示词要求约 3.1h～3.9h）。 */
+export const KEYBOARD_UNIT = 3.9;
 export const RULER_HEIGHT = 0;
 export const VELOCITY_LANE_HEIGHT = 0;
 export const MIN_ROW_HEIGHT = 8;
