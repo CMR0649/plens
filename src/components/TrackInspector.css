@@ -1,78 +1,69 @@
-.inspector-overlay {
-  position: fixed;
-  z-index: 35;
-  inset: var(--menu-height) 0 var(--bottombar-height) 0;
-  display: flex;
-  justify-content: flex-end;
-  background: var(--color-scrim);
-}
-
-.inspector-drawer {
-  display: flex;
-  width: 320px;
-  min-width: 320px;
-  flex-direction: column;
-  border-left: 1px solid var(--btn-border);
-  background: var(--bg-track-header);
-}
-
-.inspector-drawer__header {
-  display: flex;
-  flex: 0 0 34px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 8px 0 12px;
-  border-bottom: 1px solid var(--separator);
-  color: var(--text-secondary);
-  font-size: 11px;
-}
-
-.inspector-drawer__close {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  background: transparent;
-  color: var(--text-secondary);
-}
-
-.inspector-drawer__close:hover {
-  color: var(--text-primary);
-}
-
-.inspector-drawer__content {
-  flex: 1 1 auto;
-  min-height: 0;
+/* 轨道属性浮层：沿用 .track-context-menu 的右键菜单样式。 */
+.track-context-menu.track-info-menu {
+  width: 272px;
+  max-height: 78vh;
   overflow-y: auto;
+  z-index: 48;
 }
 
-
-.inspector-drawer .panel-header {
-  display: none;
-}
-
-.track-properties {
+.track-info-menu__head {
   display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 12px;
-  border-bottom: 1px solid var(--separator);
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 4px;
 }
 
-.track-properties__name {
+.track-info-menu__title {
+  overflow: hidden;
+  flex: 1 1 auto;
   color: var(--text-primary);
-  font-size: 12px;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.track-properties__type {
+.track-info-menu__type {
+  flex: 0 0 auto;
   color: var(--text-dim);
   font-size: 9px;
 }
 
-.track-properties__colors {
+.track-info-menu__close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.track-info-menu__close:hover {
+  color: var(--text-primary);
+}
+
+.track-info-menu__mix {
   display: flex;
-  gap: 4px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 8px 6px;
+}
+
+.track-info-menu__danger {
+  color: var(--danger);
+}
+
+.track-info-menu__danger:hover {
+  color: var(--text-primary);
+}
+
+.track-info-menu__inspector {
+  margin-top: 4px;
+  border-top: 1px solid var(--separator);
+  max-height: 260px;
+  overflow-y: auto;
 }
 
 .track-properties__row {

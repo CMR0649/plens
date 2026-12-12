@@ -156,3 +156,41 @@
   color: var(--text-primary);
   font-size: 11px;
 }
+
+.settings-about {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-about__title {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-about__version {
+  color: var(--display-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.settings-about__license {
+  margin: 6px 0 2px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.settings-about__link {
+  width: fit-content;
+  color: var(--display-text);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.settings-about__link:hover {
+  color: var(--text-primary);
+}

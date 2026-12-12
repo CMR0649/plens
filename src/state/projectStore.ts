@@ -81,6 +81,7 @@ export interface ProjectState {
   setTrackGain: (trackId: string, gain: number) => void;
   setTrackPan: (trackId: string, pan: number) => void;
   setTrackColor: (trackId: string, color: string) => void;
+  deleteTrack: (trackId: string) => void;
 }
 
 export const useProjectStore = create<ProjectState>()(
@@ -340,6 +341,13 @@ export const useProjectStore = create<ProjectState>()(
             tracks: state.project.tracks.map((track) =>
               track.id === trackId ? { ...track, color } : track,
             ),
+          },
+        })),
+      deleteTrack: (trackId) =>
+        set((state) => ({
+          project: {
+            ...state.project,
+            tracks: state.project.tracks.filter((track) => track.id !== trackId),
           },
         })),
       setTrackGain: (trackId, gain) =>

@@ -244,6 +244,17 @@ check("-6dB 点亮黄段", meter6.yellow > 0, JSON.stringify(meter6));
 check("0dB 点亮红段", meter0.red > 0, JSON.stringify(meter0));
 check("Mute 整表槽色", meterMute.other === 0 && meterMute.green === 0 && meterMute.yellow === 0 && meterMute.red === 0, JSON.stringify(meterMute));
 
+// 设置：删去音频分区，关于分区仅含规定内容，GitHub 可跳转。
+const settingsInfo = await evaluate(`(async()=>{const {useUiStore}=window.__PITCHLENS_DEV__;useUiStore.setState({settingsOpen:true});await new Promise(r=>setTimeout(r,180));const secs=[...document.querySelectorAll('.settings-section h3')].map(h=>h.textContent);const a=document.querySelector('.settings-about__link');const about=document.querySelector('.settings-about');const r={sections:secs,href:a?.getAttribute('href'),target:a?.getAttribute('target'),aboutText:about?.textContent.replace(/\\s+/g,'')};useUiStore.setState({settingsOpen:false});return r;})()`);
+check("设置分区 走带/频谱/关于 且无音频", settingsInfo.sections.join(",") === "走带,频谱,关于", JSON.stringify(settingsInfo.sections));
+check("GitHub 链接可跳转", settingsInfo.href === "https://github.com/CMR0649/plens" && settingsInfo.target === "_blank", settingsInfo.href);
+check("关于含版本与许可证", /PitchLens/.test(settingsInfo.aboutText) && /v0\.1\.0/.test(settingsInfo.aboutText) && /GNU通用公共许可证/.test(settingsInfo.aboutText), settingsInfo.aboutText);
+
+// 轨道属性为右键菜单样式弹窗，含删除音轨；删除后移除轨道并转移选择。
+const delInfo = await evaluate(`(async()=>{const {useProjectStore,useUiStore}=window.__PITCHLENS_DEV__;useProjectStore.setState({project:{title:'t',ppq:480,tempoMap:[{tick:0,bpm:120}],timeSignature:{numerator:4,denominator:4},tracks:[{id:'a',name:'A',color:'var(--track-blue)',kind:'midi',notes:[],gain:1,pan:0,mute:false,solo:false},{id:'b',name:'B',color:'var(--track-blue)',kind:'midi',notes:[],gain:1,pan:0,mute:false,solo:false}]}});useUiStore.setState({selectedTrackId:'a',inspectorOpen:true});await new Promise(r=>setTimeout(r,220));const box=document.querySelector('.track-info-menu');const menuStyled=!!box&&box.classList.contains('track-context-menu');const hasDel=!!box?.querySelector('.track-info-menu__danger');box?.querySelector('.track-info-menu__danger')?.click();await new Promise(r=>setTimeout(r,150));return {menuStyled,hasDel,after:useProjectStore.getState().project.tracks.map(t=>t.id),sel:useUiStore.getState().selectedTrackId};})()`);
+check("轨道属性为右键菜单样式弹窗", delInfo.menuStyled === true, String(delInfo.menuStyled));
+check("删除音轨移除并转移选择", delInfo.hasDel && delInfo.after.join(",") === "b" && delInfo.sel === "b", JSON.stringify(delInfo));
+
 const widthChecks = [];
 for (const [width, height] of [[1280, 800], [2560, 1600]]) {
   await send("Emulation.setDeviceMetricsOverride", {

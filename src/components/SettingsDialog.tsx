@@ -2,7 +2,6 @@ import { createPortal } from "react-dom";
 import { Button } from "react-aria-components";
 import { useUiStore } from "../state/uiStore";
 import { useSpectrumSettings } from "../spectrum/settingsStore";
-import { previewPitch } from "../audio/previewSynth";
 import "./SettingsDialog.css";
 
 export function SettingsDialog() {
@@ -45,30 +44,6 @@ export function SettingsDialog() {
         </div>
 
         <div className="settings-dialog__body">
-          <section className="settings-section">
-            <h3>音频</h3>
-            <div className="settings-row">
-              <span>音频后端</span>
-              <span className="settings-value">Web Audio</span>
-            </div>
-            <div className="settings-row">
-              <span>播放设备</span>
-              <span className="settings-value">跟随系统默认</span>
-            </div>
-            <div className="settings-row settings-row--action">
-              <span>输出测试</span>
-              <Button
-                className="modal-button"
-                onPress={() => previewPitch(69, 100, 420)}
-              >
-                测试
-              </Button>
-            </div>
-            <p className="settings-note">
-              桌面端音频由系统 WebView 的 Web Audio 提供，设备切换请使用系统设置。
-            </p>
-          </section>
-
           <section className="settings-section">
             <h3>走带</h3>
             <div className="settings-row settings-row--select">
@@ -172,6 +147,26 @@ export function SettingsDialog() {
                 {Math.round(opacity * 100)}%
               </span>
             </label>
+          </section>
+
+          <section className="settings-section">
+            <h3>关于</h3>
+            <div className="settings-about">
+              <div className="settings-about__title">PitchLens</div>
+              <div className="settings-about__version">v0.1.0</div>
+              <p className="settings-about__license">
+                本软件是自由软件，不作任何担保。详情请见 GNU 通用公共许可证，第 3
+                版及以上。
+              </p>
+              <a
+                className="settings-about__link"
+                href="https://github.com/CMR0649/plens"
+                target="_blank"
+                rel="noreferrer noopener"
+              >
+                GitHub
+              </a>
+            </div>
           </section>
         </div>
 

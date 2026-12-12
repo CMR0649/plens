@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Check, Eye, EyeOff, Link2, SlidersHorizontal, Unlink } from "lucide-react";
+import { Check, Eye, EyeOff, Link2, SlidersHorizontal, Trash2, Unlink } from "lucide-react";
 import type { Track } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
@@ -33,6 +33,7 @@ export function SpectrumMenu({
   );
   const bindAudioTrack = useProjectStore((state) => state.bindAudioTrack);
   const setTrackColor = useProjectStore((state) => state.setTrackColor);
+  const deleteTrack = useProjectStore((state) => state.deleteTrack);
   const toggleInspector = useUiStore((state) => state.toggleInspector);
   const isActive = activeAudioTrackId === audio.id;
   const selectedTrackId = useUiStore((state) => state.selectedTrackId);
@@ -115,6 +116,19 @@ export function SpectrumMenu({
       }
     }
 
+    onClose();
+  };
+
+  const removeTrack = () => {
+    const project = useProjectStore.getState().project;
+    const remaining = project.tracks.filter((entry) => entry.id !== audio.id);
+    if (useSpectrumSettings.getState().activeAudioTrackId === audio.id) {
+      setActiveAudioTrackId(null);
+    }
+    deleteTrack(audio.id);
+    if (useUiStore.getState().selectedTrackId === audio.id) {
+      useUiStore.getState().setSelectedTrack(remaining[0]?.id ?? "");
+    }
     onClose();
   };
 
@@ -216,6 +230,16 @@ export function SpectrumMenu({
       {midiTracks.length === 0 ? (
         <div className="spectrum-menu__empty">没有 MIDI 轨</div>
       ) : null}
+
+      <div className="spectrum-menu__separator" />
+      <button
+        className="spectrum-menu__item spectrum-menu__item--danger"
+        role="menuitem"
+        onClick={removeTrack}
+      >
+        <Trash2 size={14} strokeWidth={1.8} />
+        删除音轨
+      </button>
     </div>,
     document.body,
   );

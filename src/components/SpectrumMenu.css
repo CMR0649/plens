@@ -78,3 +78,11 @@
   color: var(--color-text-faint);
   font-size: var(--text-xs);
 }
+
+.spectrum-menu__item.spectrum-menu__item--danger {
+  color: var(--danger);
+}
+
+.spectrum-menu__item.spectrum-menu__item--danger:hover {
+  color: var(--color-text);
+}

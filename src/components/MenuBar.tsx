@@ -158,8 +158,6 @@ export function MenuBar() {
   const loopEnabled = useUiStore((state) => state.loopEnabled);
   const metronomeEnabled = useUiStore((state) => state.metronomeEnabled);
   const setSettingsOpen = useUiStore((state) => state.setSettingsOpen);
-  const aboutOpen = useUiStore((state) => state.aboutOpen);
-  const setAboutOpen = useUiStore((state) => state.setAboutOpen);
   const setErrorMessage = useUiStore((state) => state.setErrorMessage);
   const canUndo = useStore(
     useProjectStore.temporal,
@@ -279,33 +277,8 @@ export function MenuBar() {
             },
           ]}
         />
-        <DropdownMenu
-          label="帮助"
-          items={[{ label: "关于 PitchLens", action: () => setAboutOpen(true) }]}
-        />
       </div>
       <ProjectTitle />
-      {aboutOpen ? (
-        <AboutDialog onClose={() => setAboutOpen(false)} />
-      ) : null}
     </header>
-  );
-}
-
-function AboutDialog({ onClose }: { onClose: () => void }) {
-  return createPortal(
-    <div className="modal-backdrop" role="presentation">
-      <div className="about-dialog" role="dialog" aria-modal="true">
-        <div className="about-dialog__title">PitchLens</div>
-        <div className="about-dialog__line">多轨 MIDI 编辑与频谱扒谱辅助</div>
-        <div className="about-dialog__line">v0.1.0 · 开源扒谱辅助工具</div>
-        <div className="about-dialog__actions">
-          <button className="modal-button" onClick={onClose}>
-            关闭
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
   );
 }

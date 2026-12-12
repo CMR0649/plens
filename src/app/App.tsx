@@ -27,7 +27,17 @@ export function App() {
   const workspaceRef = useRef<HTMLElement>(null);
 
   useEffect(() => setupAudioDrop(), []);
-  useEffect(() => startMeterLoop(), []);
+  useEffect(() => {
+    // 移除启动占位屏（首次挂载后）。
+    document.getElementById("boot-splash")?.remove();
+  }, []);
+  useEffect(() => {
+    // 仅在播放时运行电平表轮询，避免启动后空转 rAF + 持续的 setState 重渲染。
+    if (!isPlaying) {
+      return;
+    }
+    return startMeterLoop();
+  }, [isPlaying]);
   useEffect(() => {
     if (autoScrollMode === "off" || !isPlaying) {
       return;

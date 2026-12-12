@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Trash2 } from "lucide-react";
 import type { Track } from "../types";
 import { useProjectStore } from "../state/projectStore";
 import { useUiStore } from "../state/uiStore";
@@ -20,6 +20,17 @@ export function MidiTrackMenu({
 }) {
   const setTrackColor = useProjectStore((state) => state.setTrackColor);
   const toggleInspector = useUiStore((state) => state.toggleInspector);
+  const deleteTrack = useProjectStore((state) => state.deleteTrack);
+
+  const removeTrack = () => {
+    const project = useProjectStore.getState().project;
+    const remaining = project.tracks.filter((entry) => entry.id !== track.id);
+    deleteTrack(track.id);
+    if (useUiStore.getState().selectedTrackId === track.id) {
+      useUiStore.getState().setSelectedTrack(remaining[0]?.id ?? "");
+    }
+    onClose();
+  };
 
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
@@ -74,6 +85,13 @@ export function MidiTrackMenu({
           />
         ))}
       </div>
+      <button
+        className="track-context-menu__item track-menu-danger"
+        onClick={removeTrack}
+      >
+        <Trash2 size={13} strokeWidth={1.8} />
+        删除音轨
+      </button>
     </div>,
     document.body,
   );
